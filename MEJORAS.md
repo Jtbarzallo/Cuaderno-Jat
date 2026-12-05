@@ -30,6 +30,9 @@
 ## Hechas (v1.0.3 — 2026-12-04)
 - [x] Convertir letra escrita a mano en letra de imprenta: tocar el dibujo → 🔤. Usa el reconocimiento de escritura de Google en español (se baja una vez ~20 MB, luego sin internet). Separa renglones y párrafos, deja corregir el texto, y permite copiar, poner debajo o cambiar el dibujo por el texto (el dibujo queda en el historial). También mejora la búsqueda de ese dibujo.
 
+## Hechas (v1.0.4 — 2026-12-04)
+- [x] Diseño más estético como el ejemplo de Jorge: fondo degradado celeste-lila-rosado, tarjetas blancas con sombra suave, buscador redondo, botón lápiz con degradado azul-morado, botón "Carpeta" blanco, íconos de línea (ajustes, compartir), botones y casillas con degradado, barra de herramientas flotante y hoja de la nota en tarjeta blanca.
+
 ## Pendientes / ideas
 - [ ] Probar en el Redmi Note 11 y ajustar lo que haga falta.
 - [ ] Transcribir audios ya grabados (y archivos de audio adjuntos).

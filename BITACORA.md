@@ -28,3 +28,8 @@
 - Los trazos se agrupan en renglones según el orden en que se escribieron y los renglones en párrafos según el espacio entre ellos.
 - Respaldo: el dibujo original sigue en el historial de la nota si se cambia por el texto.
 - Probado con trazos simulados: 2 párrafos reconocidos y puestos en la nota.
+
+## 2026-12-04 · v1.0.4
+- Pedido de Jorge: hacer la app más estética, como su imagen de ejemplo.
+- Nuevo diseño solo en estilo.css e index.html (no cambia datos ni funciones; el respaldo sigue igual en Documentos/CuadernoJAT).
+- Probado en navegador: carpetas, lista, nota y hoja de formato.
