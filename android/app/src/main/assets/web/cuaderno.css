@@ -161,8 +161,13 @@ body.nav-on .nav { display: flex; }
 /* ---------- Cuadro de escritura grande ---------- */
 @font-face { font-family: "Caveat"; src: url("fuentes/caveat.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 .editor .bonita { font-family: "Caveat", cursive; font-weight: 600; font-size: 1.45em; line-height: 0; color: inherit; }
-.editor .mano { display: inline-block; vertical-align: -0.62em; line-height: 0; color: inherit; }
-.editor .mano svg { display: inline-block; overflow: visible; }
+.editor .mano { display: inline-block; position: relative; height: 1em; vertical-align: baseline; line-height: 0; color: inherit; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.editor .mano svg { position: absolute; left: 0; overflow: visible; }
+.editor .bonita { -webkit-touch-callout: none; }
+.editor .elegida { background: rgba(224,154,45,.25); border-radius: 6px; outline: 2px dashed var(--ambar); }
+.editor .moviendo { opacity: .3; }
+.fantasma { position: fixed; z-index: 90; pointer-events: none; font-size: 26px; color: var(--ambar-osc); background: rgba(255,251,242,.9); border-radius: 10px; padding: 4px; box-shadow: var(--sombra); display: inline-block; height: 1.4em; }
+.fantasma svg { position: static !important; }
 .lupa { flex: none; background: var(--tarjeta); margin: 0 10px 8px; border-radius: 20px; box-shadow: 0 -2px 18px rgba(90,60,15,.15); padding: 8px 10px 10px; }
 .lupa-barra { display: flex; align-items: center; gap: 6px; }
 .lupa-barra .hueco-l { flex: 1; }

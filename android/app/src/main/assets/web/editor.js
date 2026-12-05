@@ -29,6 +29,7 @@ const Editor = (() => {
     document.getElementById('b-compartir').onclick = menuCompartir;
     document.getElementById('b-papel').onclick = menuPapel;
     iniciarLupa();
+    iniciarMover();
     document.getElementById('b-editor-menu').onclick = menuNota;
     document.getElementById('b-desbloquear').onclick = desbloquear;
     document.getElementById('b-detener').onclick = () => N.detenerGrabacion();
@@ -91,11 +92,13 @@ const Editor = (() => {
       if (/^(IMG|VIDEO|AUDIO|SOURCE)$/.test(el.tagName)) el.src = urlArchivo(el.dataset.ruta);
     });
     raiz.querySelectorAll('figure,.pag').forEach(f => f.contentEditable = 'false');
+    raiz.querySelectorAll('.mano').forEach(m => { m.contentEditable = 'false'; ajustarMano(m); });
   }
 
   function htmlActual() {
     const c = ed.cloneNode(true);
     c.querySelectorAll('.escondido').forEach(e => e.classList.remove('escondido'));
+    c.querySelectorAll('.elegida,.moviendo').forEach(e => e.classList.remove('elegida', 'moviendo'));
     c.querySelectorAll('[class=""]').forEach(e => e.removeAttribute('class'));
     return c.innerHTML;
   }
@@ -254,6 +257,11 @@ const Editor = (() => {
   // ================= Tocar dentro de la nota =================
   function alTocar(e) {
     const t = e.target;
+    // Letra escrita a mano (o letra bonita con el cuadro abierto): menú para cambiarla
+    const letra = t.closest && t.closest('.mano, .bonita');
+    if (letra && Date.now() - (S.movido || 0) > 400 && (letra.classList.contains('mano') || L.abierto || S.desde)) {
+      e.preventDefault(); tocarLetra(letra); return;
+    }
     // Casillas de verificación (zona izquierda del renglón)
     const li = t.closest && t.closest('ul.check > li');
     if (li && e.clientX - li.getBoundingClientRect().left < 40) {
@@ -1044,6 +1052,11 @@ const Editor = (() => {
     clearTimeout(L.timer);
     const trazos = L.trazos; L.trazos = []; dibujarLupa();
     if (!trazos.length) return;
+    if (L.reemplazar) {
+      // Reescribir: lo nuevo va en el lugar de lo anterior
+      const viejo = L.reemplazar; L.reemplazar = null;
+      if (ed.contains(viejo)) { rango = document.createRange(); rango.setStartBefore(viejo); rango.collapse(true); viejo.remove(); }
+    }
     const h = L.cv.clientHeight;
     const xs = trazos.flat().map(p => p[0]);
     const x0 = Math.max(0, Math.min(...xs) - 10), x1 = Math.max(...xs) + 10;
@@ -1062,6 +1075,7 @@ const Editor = (() => {
       sp.className = 'mano'; sp.contentEditable = 'false';
       sp.innerHTML = '<svg viewBox="0 0 ' + ancho + ' ' + h + '" width="' + (ancho / h * em).toFixed(3) + 'em" height="' + em + 'em"><title></title><path d="' + d +
         '" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      ajustarMano(sp);
       ponerEnHoja(sp);
       // En segundo plano se lee la letra para poder buscarla después
       pedir('reconocerEscritura', JSON.stringify([trazos]), textoAntes(), L.cv.clientWidth, h).then(r => {
@@ -1095,6 +1109,141 @@ const Editor = (() => {
         mostrarOpciones(opciones, b.dataset.o);
       };
     });
+  }
+
+  // ================= Cambiar lo escrito a mano (tocar, mover, seleccionar varias) =================
+  const COLORES_LETRA = ['', '#1B1C20', '#1E3A8A', '#D2493F', '#3E9B55', '#B9771A', '#7A52B3'];
+  const S = { desde: null, elegidas: [], mover: null };
+
+  /** Acomoda la letra a mano sobre la línea del papel, sin agrandar el renglón. */
+  function ajustarMano(sp) {
+    const svg = sp.querySelector('svg');
+    if (!svg) return;
+    const vb = (svg.getAttribute('viewBox') || '0 0 1 1').split(' ').map(Number);
+    const esc = parseFloat(sp.dataset.esc || '1');
+    const alto = 2.1 * esc, ancho = vb[2] / vb[3] * alto;
+    svg.setAttribute('width', ancho.toFixed(3) + 'em'); svg.setAttribute('height', alto.toFixed(3) + 'em');
+    sp.style.width = ancho.toFixed(3) + 'em';
+    // la línea guía del cuadro (72 % de alto) cae sobre la línea del papel
+    svg.style.bottom = 'calc(-0.5 * var(--paso) + ' + (0.345 - 0.28 * alto).toFixed(3) + 'em)';
+  }
+
+  function trazosDe(sp) {
+    const p = sp.querySelector('path'), svg = sp.querySelector('svg');
+    const vb = svg.getAttribute('viewBox').split(' ').map(Number);
+    const trazos = p.getAttribute('d').split('M').filter(Boolean).map(seg => seg.split('L').map(q => q.trim().split(/\s+/).map(Number)));
+    return { trazos, ancho: vb[2], alto: vb[3] };
+  }
+
+  function letrasEntre(a, b) {
+    const todas = [...ed.querySelectorAll('.mano, .bonita')];
+    let i = todas.indexOf(a), j = todas.indexOf(b);
+    if (i > j) [i, j] = [j, i];
+    return todas.slice(i, j + 1);
+  }
+
+  function marcarElegidas(l) {
+    ed.querySelectorAll('.elegida').forEach(x => x.classList.remove('elegida'));
+    S.elegidas = l; l.forEach(x => x.classList.add('elegida'));
+  }
+
+  function tocarLetra(sp) {
+    if (S.desde) {
+      marcarElegidas(letrasEntre(S.desde, sp));
+      S.desde = null;
+      return menuLetras(S.elegidas);
+    }
+    marcarElegidas([sp]);
+    menuLetras([sp]);
+  }
+
+  function menuLetras(l) {
+    const varias = l.length > 1;
+    const hayMano = l.some(x => x.classList.contains('mano'));
+    const h = abrirHoja('<h2>' + (varias ? l.length + ' partes escritas' : 'Lo escrito') + '</h2>' +
+      '<div class="rejilla"><button data-a="mas"><b>A＋</b>Más grande</button><button data-a="menos"><b>A−</b>Más pequeña</button>' +
+      (varias ? '' : '<button data-a="reescribir"><b>✍️</b>Reescribir</button>') +
+      (hayMano ? '<button data-a="bonita"><b style="font-family:Caveat">Aa</b>Letra bonita</button>' : '') +
+      (varias ? '' : '<button data-a="varias"><b>↔</b>Elegir varias</button>') +
+      '<button data-a="borrar"><b>🗑</b>Borrar</button></div>' +
+      '<div class="campos"><label>Color</label></div><div class="colores-tapa">' +
+      COLORES_LETRA.map(c => '<button data-c="' + c + '" style="background:' + (c || 'linear-gradient(135deg,#fff 45%,#D2493F 50%,#fff 55%)') + '"></button>').join('') +
+      '</div><p class="texto" style="font-size:.8em;color:#877E6F">Para mover: mantén apretada la letra y arrástrala.</p>' +
+      '<div class="botones"><button class="boton primario" id="le-ok">Listo</button></div>');
+    h.querySelector('#le-ok').onclick = () => cerrarHoja();
+    _cancelarHoja = () => marcarElegidas([]);
+    h.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { l.forEach(x => x.style.color = b.dataset.c); marcarCambio(); });
+    h.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+      const a = b.dataset.a;
+      if (a === 'mas' || a === 'menos') {
+        l.forEach(x => {
+          const k = a === 'mas' ? 1.2 : 1 / 1.2;
+          if (x.classList.contains('mano')) { x.dataset.esc = Math.min(3, Math.max(.5, parseFloat(x.dataset.esc || '1') * k)).toFixed(3); ajustarMano(x); }
+          else { const f = Math.min(3, Math.max(.5, parseFloat(x.dataset.esc || '1') * k)); x.dataset.esc = f.toFixed(3); x.style.fontSize = (1.45 * f).toFixed(3) + 'em'; }
+        });
+        marcarCambio(); return;
+      }
+      cerrarHoja();
+      if (a === 'borrar') { l.forEach(x => x.remove()); marcarCambio(); }
+      else if (a === 'varias') { S.desde = l[0]; marcarElegidas([l[0]]); avisar('Ahora toca la última letra que quieres elegir'); }
+      else if (a === 'reescribir') { L.reemplazar = l[0]; if (!L.abierto) abrirLupa(); avisar('Escribe de nuevo en el cuadro'); }
+      else if (a === 'bonita') await aLetraBonita(l);
+    });
+  }
+
+  /** Pasa la letra a mano elegida a letra bonita (texto). */
+  async function aLetraBonita(l) {
+    for (const x of l) {
+      if (!x.classList.contains('mano')) continue;
+      let t = (x.querySelector('title') || {}).textContent || '';
+      if (!t) {
+        const d = trazosDe(x);
+        const r = await pedir('reconocerEscritura', JSON.stringify([d.trazos]), '', d.ancho, d.alto);
+        t = r.ok ? (r.lineas[0] || '') : '';
+      }
+      if (!t) { avisar('No se pudo leer una parte'); continue; }
+      const sp = document.createElement('span'); sp.className = 'bonita'; sp.textContent = t;
+      if (x.style.color) sp.style.color = x.style.color;
+      x.replaceWith(sp);
+    }
+    marcarElegidas([]); marcarCambio();
+  }
+
+  // ----- Mover: mantener apretado y arrastrar -----
+  function iniciarMover() {
+    let timer = null, inicio = null, fantasma = null;
+    ed.addEventListener('pointerdown', e => {
+      const sp = e.target.closest && e.target.closest('.mano, .bonita');
+      if (!sp) return;
+      inicio = { x: e.clientX, y: e.clientY };
+      timer = setTimeout(() => {
+        N.vibrar();
+        S.mover = sp; sp.classList.add('moviendo');
+        fantasma = sp.cloneNode(true); fantasma.className = sp.className + ' fantasma';
+        document.body.appendChild(fantasma);
+        moverFantasma(e.clientX, e.clientY);
+      }, 450);
+    });
+    const moverFantasma = (x, y) => { if (fantasma) { fantasma.style.left = (x - 20) + 'px'; fantasma.style.top = (y - 70) + 'px'; } };
+    ed.addEventListener('pointermove', e => {
+      if (!S.mover) { if (inicio && Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) > 10) clearTimeout(timer); return; }
+      moverFantasma(e.clientX, e.clientY);
+    });
+    ed.addEventListener('touchmove', e => { if (S.mover) e.preventDefault(); }, { passive: false });
+    const soltar = e => {
+      clearTimeout(timer); inicio = null;
+      if (!S.mover) return;
+      const sp = S.mover; S.mover = null;
+      sp.classList.remove('moviendo');
+      if (fantasma) { fantasma.remove(); fantasma = null; }
+      const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY - 40) : null;
+      if (r && ed.contains(r.startContainer) && !sp.contains(r.startContainer)) {
+        r.insertNode(sp); marcarCambio();
+      }
+      S.movido = Date.now();
+    };
+    ed.addEventListener('pointerup', soltar);
+    ed.addEventListener('pointercancel', soltar);
   }
 
   // ================= Tipo de hoja =================

@@ -49,7 +49,14 @@
 - [x] Modo "Letra bonita": se reconoce cada letra (con el texto anterior como ayuda) y se escribe con letra manuscrita Caveat (licencia libre OFL, incluida en la app); muestra "Leí:" con otras opciones para corregir con un toque.
 - [x] Botones Espacio, Borrar, Renglón nuevo y Listo; botón para cambiar de modo (se recuerda).
 
+## Hechas (v1.0.7 — 2026-12-04)
+- [x] La letra a mano ("Mi letra") queda asentada sobre la línea del papel y ya no agranda el renglón.
+- [x] Tocar lo escrito a mano abre un menú: más grande, más pequeña, color, reescribir (en el cuadro, reemplaza lo anterior), pasar a letra bonita y borrar. Con el cuadro abierto también funciona sobre la letra bonita.
+- [x] Mover: mantener apretada una letra y arrastrarla a otro lugar.
+- [x] Elegir varias: desde una letra hasta otra, y cambiar todo junto (tamaño, color, letra bonita, borrar).
+
 ## Pendientes / ideas
+- [ ] Escribir quebrados (fracciones) en el cuadro de escritura: Jorge no pudo escribir uno; se le dieron opciones (botón Fracción / escribir sin cortes) y falta que elija.
 - [ ] Probar en el Redmi Note 11 y ajustar lo que haga falta.
 - [ ] Transcribir audios ya grabados (y archivos de audio adjuntos).
 - [ ] Colaboración en tiempo real entre varias personas (hoy: enviar/recibir paquete con historial).

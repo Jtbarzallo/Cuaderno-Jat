@@ -47,3 +47,10 @@
 - Fuente Caveat (fuentes/caveat.woff2, licencia OFL en fuentes/OFL-Caveat.txt), sin internet.
 - Respaldo: lo escrito con "Mi letra" queda como dibujo dentro del archivo de la nota (Documentos/CuadernoJAT/notas), no en archivos aparte.
 - Probado en navegador con trazos simulados en los dos modos, espacio y borrar.
+
+## 2026-12-04 · v1.0.7
+- Jorge probó el cuadro de escritura con una ecuación (x = quebrado) y pidió poder escoger lo escrito y modificarlo. Eligió todas las opciones: menú al tocar, mover arrastrando y elegir varias.
+- Corrección: la letra a mano se veía por encima del renglón; ahora el renglón guía del cuadro cae sobre la línea del papel.
+- Las letras ya escritas con la versión anterior se acomodan solas al abrir la nota.
+- Respaldo: tamaño y color se guardan dentro del archivo de la nota (Documentos/CuadernoJAT/notas).
+- Pendiente: cómo escribir quebrados (falta que Jorge elija la opción).
