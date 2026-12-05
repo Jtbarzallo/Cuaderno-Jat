@@ -21,6 +21,8 @@ import kotlin.concurrent.thread
 object Actualizador {
 
     private const val API = "https://api.github.com/repos/Jtbarzallo/Cuaderno-Jat/releases/latest"
+    private const val PAGINA = "https://github.com/Jtbarzallo/Cuaderno-Jat/releases/latest"
+    private const val DESCARGA = "https://github.com/Jtbarzallo/Cuaderno-Jat/releases/latest/download/CuadernoJAT.apk"
     private const val ARCHIVO = "CuadernoJAT-actualizacion.apk"
 
     /** (nombre de versión, número de versión) instalados. */
@@ -40,6 +42,8 @@ object Actualizador {
                 con.setRequestProperty("User-Agent", "CuadernoJAT")
                 con.connectTimeout = 10000
                 con.readTimeout = 15000
+                val codigo = con.responseCode
+                if (codigo != 200) throw IllegalStateException("API $codigo")
                 val texto = con.inputStream.bufferedReader().use { it.readText() }
                 val j = JSONObject(texto)
                 val etiqueta = j.optString("tag_name", "")
@@ -63,8 +67,27 @@ object Actualizador {
                 r.put("notas", j.optString("body", ""))
                 r.put("fecha", j.optString("published_at", ""))
             } catch (e: Exception) {
-                r.put("ok", false)
-                r.put("error", "Sin conexión con GitHub")
+                // Plan B: GitHub limita las consultas a su API (60 por hora para todas las apps del teléfono).
+                // La página "última versión" no tiene ese límite: redirige a la etiqueta (por ejemplo v1.0.7).
+                try {
+                    val con = URL(PAGINA).openConnection() as HttpURLConnection
+                    con.instanceFollowRedirects = false
+                    con.setRequestProperty("User-Agent", "CuadernoJAT")
+                    con.connectTimeout = 10000
+                    con.readTimeout = 15000
+                    val destino = con.getHeaderField("Location") ?: ""
+                    val etiqueta = destino.substringAfter("/releases/tag/", "")
+                    if (etiqueta.isEmpty()) throw IllegalStateException("respuesta ${con.responseCode}")
+                    val nuevoNumero = etiqueta.substringAfterLast('.').toLongOrNull() ?: 0L
+                    r.put("ok", true)
+                    r.put("nueva", etiqueta.removePrefix("v"))
+                    r.put("hay", nuevoNumero > numero)
+                    r.put("url", DESCARGA)
+                    r.put("notas", "Mejoras y correcciones.")
+                } catch (e2: Exception) {
+                    r.put("ok", false)
+                    r.put("error", "No se pudo conectar con GitHub (" + (e.message ?: "?") + " / " + (e2.message ?: e2.javaClass.simpleName) + "). Revisa el internet e intenta de nuevo.")
+                }
             }
             respuesta(r.toString())
         }

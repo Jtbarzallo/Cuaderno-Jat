@@ -54,3 +54,9 @@
 - Las letras ya escritas con la versión anterior se acomodan solas al abrir la nota.
 - Respaldo: tamaño y color se guardan dentro del archivo de la nota (Documentos/CuadernoJAT/notas).
 - Pendiente: cómo escribir quebrados (falta que Jorge elija la opción).
+
+## 2026-12-04 · v1.0.8
+- Jorge: "Buscar ahora" decía "Sin conexión con GitHub" (tenía la 1.0.6 instalada y ya existía la 1.0.7).
+- Causa probable: GitHub permite 60 consultas por hora a su API desde un mismo teléfono y todas las apps JAT consultan al abrir. Desde aquí la API respondía bien.
+- Arreglo: plan B con la página releases/latest (redirige a la última etiqueta) y descarga por releases/latest/download/CuadernoJAT.apk. Se guarda ultimaBusquedaAct en ajustes.json para no consultar a cada rato.
+- Importante: este arreglo llega con la v1.0.8; para pasar de la 1.0.6 a la 1.0.8 hay que instalarla una vez con el enlace directo.

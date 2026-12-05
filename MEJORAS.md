@@ -55,6 +55,10 @@
 - [x] Mover: mantener apretada una letra y arrastrarla a otro lugar.
 - [x] Elegir varias: desde una letra hasta otra, y cambiar todo junto (tamaño, color, letra bonita, borrar).
 
+## Hechas (v1.0.8 — 2026-12-04)
+- [x] Arreglado "Sin conexión con GitHub" al buscar actualizaciones: si la consulta a GitHub falla (límite de 60 consultas por hora que comparten todas las apps JAT del teléfono), se usa el enlace directo de la última versión, que no tiene límite. El mensaje de error ahora dice el motivo.
+- [x] La búsqueda automática al abrir se hace como máximo cada 6 horas.
+
 ## Pendientes / ideas
 - [ ] Escribir quebrados (fracciones) en el cuadro de escritura: Jorge no pudo escribir uno; se le dieron opciones (botón Fracción / escribir sin cortes) y falta que elija.
 - [ ] Probar en el Redmi Note 11 y ajustar lo que haga falta.

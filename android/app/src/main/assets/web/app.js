@@ -756,7 +756,11 @@ function arrancar() {
   try { inicio = JSON.parse(N.inicio()); } catch (e) {}
   App.manejarInicio(inicio);
   if (!inicio.bloqueado) {
-    if (D.ajustes.autoActualizar && EN_TELEFONO) setTimeout(() => App.buscarActualizacion(false), 2500);
+    // Busca actualización sola como máximo cada 6 horas (GitHub limita las consultas)
+    if (D.ajustes.autoActualizar && EN_TELEFONO && Date.now() - (D.ajustes.ultimaBusquedaAct || 0) > 6 * 3600e3) {
+      D.ajustes.ultimaBusquedaAct = Date.now(); guardarAjustes();
+      setTimeout(() => App.buscarActualizacion(false), 2500);
+    }
     programarSincronizacion();
   }
 }
