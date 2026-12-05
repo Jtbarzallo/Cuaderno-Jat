@@ -1,0 +1,9 @@
+<resources>
+    <string name="a_nueva">Nueva nota</string>
+    <string name="a_escanear">Escanear</string>
+    <string name="a_escanear_l">Escanear documento</string>
+    <string name="a_grabar">Grabar audio</string>
+    <string name="a_grabar_l">Grabar audio con transcripción</string>
+    <string name="a_lista">Lista</string>
+    <string name="a_lista_l">Nueva lista de verificación</string>
+</resources>

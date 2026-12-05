@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Cuaderno JAT</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- ============ CARPETAS ============ -->
+<section id="p-carpetas" class="pantalla activa">
+  <header class="barra">
+    <h1 class="marca"><b>Cuaderno JAT</b></h1>
+    <button class="ic" id="b-ajustes" aria-label="Ajustes">⚙️</button>
+  </header>
+  <div class="buscador"><span>🔍</span><input id="buscar-todo" type="search" placeholder="Buscar en todas las notas"></div>
+  <div class="cuerpo" id="carpetas-cuerpo"></div>
+  <footer class="pie">
+    <button class="pie-b" id="b-nueva-carpeta">📁 Carpeta</button>
+    <button class="fab" id="b-nueva-nota-1" aria-label="Nota nueva">✏️</button>
+  </footer>
+</section>
+
+<!-- ============ LISTA DE NOTAS ============ -->
+<section id="p-lista" class="pantalla">
+  <header class="barra">
+    <button class="ic atras" data-atras>‹</button>
+    <h1 id="lista-titulo">Notas</h1>
+    <button class="ic" id="b-vista" aria-label="Cambiar vista">▦</button>
+    <button class="ic" id="b-lista-menu" aria-label="Más">⋯</button>
+  </header>
+  <div class="buscador"><span>🔍</span><input id="buscar-lista" type="search" placeholder="Buscar aquí"></div>
+  <div class="cuerpo" id="lista-cuerpo"></div>
+  <footer class="pie">
+    <span class="pie-t" id="lista-cuenta"></span>
+    <button class="fab" id="b-nueva-nota-2" aria-label="Nota nueva">✏️</button>
+  </footer>
+</section>
+
+<!-- ============ EDITOR ============ -->
+<section id="p-editor" class="pantalla">
+  <header class="barra">
+    <button class="ic atras" data-atras>‹</button>
+    <h1 id="editor-carpeta" class="chico"></h1>
+    <button class="ic" id="b-deshacer" aria-label="Deshacer">↶</button>
+    <button class="ic" id="b-compartir" aria-label="Compartir">📤</button>
+    <button class="ic" id="b-editor-menu" aria-label="Más">⋯</button>
+    <button class="listo" id="b-listo">Listo</button>
+  </header>
+  <div class="cuerpo editor-caja" id="editor-caja">
+    <div class="nota-fecha" id="nota-fecha"></div>
+    <div id="bloqueo-velo" class="velo oculto">
+      <div class="candado">🔒</div>
+      <p>Esta nota está bloqueada</p>
+      <button class="boton primario" id="b-desbloquear">Ver nota</button>
+    </div>
+    <div id="editor" class="editor" contenteditable="true" spellcheck="true" autocapitalize="sentences"></div>
+    <div id="nota-etiquetas" class="etiquetas-nota"></div>
+  </div>
+  <div id="tabla-barra" class="tabla-barra oculto">
+    <button data-t="fila">＋ Fila</button><button data-t="col">＋ Columna</button>
+    <button data-t="-fila">− Fila</button><button data-t="-col">− Columna</button><button data-t="borrar">🗑</button>
+  </div>
+  <div id="grabando" class="grabando oculto">
+    <div class="grab-fila"><span class="punto"></span><b id="grab-tiempo">0:00</b><div class="nivel"><i id="grab-nivel"></i></div>
+      <button class="boton peligro" id="b-detener">⏹ Detener</button></div>
+    <div id="grab-texto" class="grab-texto"></div>
+  </div>
+  <footer class="herramientas" id="herramientas">
+    <button data-h="formato" aria-label="Formato"><b>Aa</b></button>
+    <button data-h="check" aria-label="Lista de verificación">☑️</button>
+    <button data-h="tabla" aria-label="Tabla">▦</button>
+    <button data-h="adjuntar" aria-label="Adjuntar">📎</button>
+    <button data-h="dibujo" aria-label="Dibujar">✍️</button>
+    <button data-h="grabar" aria-label="Grabar audio">🎙️</button>
+    <button data-h="dictar" aria-label="Dictar">🗣️</button>
+    <button data-h="enlace" aria-label="Enlazar nota">🔗</button>
+    <button data-h="escritura" aria-label="Herramientas de escritura">✨</button>
+  </footer>
+</section>
+
+<!-- ============ AJUSTES ============ -->
+<section id="p-ajustes" class="pantalla">
+  <header class="barra">
+    <button class="ic atras" data-atras>‹</button>
+    <h1>Ajustes</h1>
+  </header>
+  <div class="cuerpo" id="ajustes-cuerpo"></div>
+</section>
+
+<!-- ============ DIBUJO ============ -->
+<section id="p-dibujo" class="pantalla dibujo">
+  <header class="barra">
+    <button class="ic" id="d-cancelar">✕</button>
+    <h1 id="d-titulo">Dibujo</h1>
+    <button class="ic" id="d-deshacer">↶</button>
+    <button class="ic" id="d-rehacer">↷</button>
+    <button class="listo" id="d-listo">Listo</button>
+  </header>
+  <div class="lienzo-caja" id="lienzo-caja"><canvas id="lienzo"></canvas></div>
+  <div class="d-colores" id="d-colores"></div>
+  <footer class="d-herr" id="d-herr">
+    <button data-d="boli" class="sel">🖊️<small>Bolígrafo</small></button>
+    <button data-d="marcador">🖍️<small>Marcador</small></button>
+    <button data-d="resaltador">🟨<small>Resaltar</small></button>
+    <button data-d="borrador">🧽<small>Borrador</small></button>
+    <button data-d="regla">📏<small>Regla</small></button>
+    <button data-d="mano">✋<small>Mover</small></button>
+    <button data-d="firma">✒️<small>Firma</small></button>
+    <button data-d="mas">⋯<small>Más</small></button>
+  </footer>
+</section>
+
+<!-- Hojas, diálogos y avisos -->
+<div id="fondo-hoja" class="fondo-hoja oculto"></div>
+<div id="hoja" class="hoja oculto"></div>
+<div id="aviso" class="aviso oculto"></div>
+<div id="visor" class="visor oculto"></div>
+
+<script src="nativo.js"></script>
+<script src="datos.js"></script>
+<script src="mate.js"></script>
+<script src="dibujo.js"></script>
+<script src="escritura.js"></script>
+<script src="editor.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

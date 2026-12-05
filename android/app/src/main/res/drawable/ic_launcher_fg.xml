@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+<!-- Hoja del cuaderno -->
+<path android:pathData="M36,27h38a4,4 0,0 1,4 4v46a4,4 0,0 1,-4 4h-38a4,4 0,0 1,-4 -4v-46a4,4 0,0 1,4 -4z" android:fillColor="#FFFFFFFF"/>
+<!-- Margen y espiral -->
+<path android:pathData="M32,27h7v54h-7z" android:fillColor="#FFF2C94C"/>
+<path android:pathData="M45,40h26M45,48h26M45,56h18" android:strokeColor="#FF9AA6C4" android:strokeWidth="2.2" android:strokeLineCap="round" android:fillColor="#00000000"/>
+<!-- Lápiz -->
+<path android:pathData="M60,70l14,-14l4,4l-14,14l-5.5,1.5z" android:fillColor="#FF1E3A8A"/>
+<!-- Ola JanOceans -->
+<path android:pathData="M30,88Q35,84 40,88T50,88T60,88T70,88T80,88" android:strokeColor="#FF7FE0BE" android:strokeWidth="2.6" android:strokeLineCap="round" android:fillColor="#00000000"/>
+</vector>

@@ -1,0 +1,20 @@
+# Bitácora — Cuaderno JAT
+
+## 2026-12-04 · v1.0 (primera versión)
+**Pedido:** app de Notas para el teléfono que funcione como cuaderno digital (escritura, formato, listas, tablas, enlaces, dibujo, Math Notes, escáner, firmas, audio con transcripción, adjuntos, carpetas, etiquetas, búsqueda, nota rápida, OneDrive, bloqueo, compartir con historial y herramientas de escritura). Repositorio creado por Jorge: **Cuaderno-Jat**.
+
+**Cómo está hecha**
+- Android (Kotlin) + interfaz web dentro de la app (assets/web), igual que JAT Drive. Mismo método de compilación y actualización que JAT Cámara (GitHub Actions → Releases → CuadernoJAT.apk).
+- Puente.kt conecta la página con el teléfono: archivos, cámara, escáner ML Kit, OCR y etiquetas ML Kit, PDF, ubicación, dictado, grabación (GrabadorService + Vosk), huella, OneDrive, compartir, imprimir.
+- Datos: un archivo JSON por nota en Documentos/CuadernoJAT/notas; adjuntos por nota; historial por nota; carpetas.json y ajustes.json.
+
+**Regla de respaldo (fija):** todo queda en Documentos/CuadernoJAT y sobrevive a desinstalar o borrar datos. Si falta el permiso de archivos se guarda en una carpeta privada y al darlo se copia todo a Documentos. Además respaldo .zip manual y copia en OneDrive si se conecta.
+
+**Decisiones honestas / límites**
+- "Siri" y "Centro de Control" de iPhone → en Android: mosaico de ajustes rápidos, accesos directos del ícono y Compartir.
+- Transcripción sin internet con Vosk (modelo español pequeño, ~40 MB, se descarga una vez): buena pero no perfecta.
+- Reescribir/tono necesita IA: se usa Gemini con clave propia (nivel gratuito con límites). Resumir y puntos clave funcionan sin internet; corregir usa LanguageTool gratis.
+- OneDrive necesita registrar la app en Microsoft para tener un "ID de aplicación".
+- Colaboración: no hay edición simultánea en vivo (necesitaría servidor); se comparte un paquete que la otra persona importa, edita y devuelve, y el historial guarda las versiones.
+
+**Probado:** interfaz en navegador con simulador (notas, listas, Math Notes y gráficas, tablas, dibujo, resumen, bloqueo cifrado, enlaces, carpetas inteligentes, búsqueda en transcripciones). Falta probar en el Redmi Note 11.

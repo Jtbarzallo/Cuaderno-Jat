@@ -1,0 +1,22 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="nueva" android:enabled="true" android:icon="@drawable/ic_nota" android:shortcutShortLabel="@string/a_nueva" android:shortcutLongLabel="@string/a_nueva">
+        <intent android:action="ec.jat.cuaderno.ACCION" android:targetPackage="ec.jat.cuaderno" android:targetClass="ec.jat.cuaderno.MainActivity">
+            <extra android:name="accion" android:value="nueva" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="lista" android:enabled="true" android:icon="@drawable/ic_lista" android:shortcutShortLabel="@string/a_lista" android:shortcutLongLabel="@string/a_lista_l">
+        <intent android:action="ec.jat.cuaderno.ACCION" android:targetPackage="ec.jat.cuaderno" android:targetClass="ec.jat.cuaderno.MainActivity">
+            <extra android:name="accion" android:value="lista" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="escanear" android:enabled="true" android:icon="@drawable/ic_escanear" android:shortcutShortLabel="@string/a_escanear" android:shortcutLongLabel="@string/a_escanear_l">
+        <intent android:action="ec.jat.cuaderno.ACCION" android:targetPackage="ec.jat.cuaderno" android:targetClass="ec.jat.cuaderno.MainActivity">
+            <extra android:name="accion" android:value="escanear" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="grabar" android:enabled="true" android:icon="@drawable/ic_microfono" android:shortcutShortLabel="@string/a_grabar" android:shortcutLongLabel="@string/a_grabar_l">
+        <intent android:action="ec.jat.cuaderno.ACCION" android:targetPackage="ec.jat.cuaderno" android:targetClass="ec.jat.cuaderno.MainActivity">
+            <extra android:name="accion" android:value="grabar" />
+        </intent>
+    </shortcut>
+</shortcuts>
