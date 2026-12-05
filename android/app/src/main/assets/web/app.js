@@ -625,6 +625,10 @@ function arrancar() {
       if (j.subidos || j.bajados) avisar('☁️ OneDrive: ' + j.subidos + ' subidos, ' + j.bajados + ' bajados');
     }
   });
+  escuchar('tinta', j => {
+    const e = $('tinta-estado');
+    if (j.estado === 'descargando' && e) e.textContent = 'La primera vez se baja el reconocimiento de letra en español (unos 20 MB). Después funciona sin internet.';
+  });
   escuchar('actualizacion', j => {
     const b = document.querySelector('#act-barra i');
     if (b) b.style.width = j.pct + '%';

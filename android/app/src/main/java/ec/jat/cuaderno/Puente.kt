@@ -225,6 +225,13 @@ class Puente(private val a: MainActivity) {
         }
     }
 
+    @JavascriptInterface fun reconocerEscritura(pid: String, lineas: String) {
+        thread {
+            try { responder(pid, Tinta.reconocer(JSONArray(lineas)) { j -> a.enviar("tinta", j.toString()) }) }
+            catch (e: Exception) { fallo(pid, "No se pudo reconocer la letra. La primera vez necesita internet para bajar el reconocimiento de escritura.") }
+        }
+    }
+
     // ---------------- Audio ----------------
     @JavascriptInterface fun modeloVozListo(): Boolean = ModeloVoz.listo(a)
     @JavascriptInterface fun descargarModeloVoz() = ModeloVoz.descargar(a) { j -> a.enviar("modelo", j.toString()) }

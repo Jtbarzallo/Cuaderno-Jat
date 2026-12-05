@@ -626,6 +626,77 @@ const Editor = (() => {
     indexar(n, base + '.jpg', 'dibujo');
   }
 
+  // ----- Letra a mano → letra de imprenta -----
+  function mediana(l) { const o = l.slice().sort((a, b) => a - b); return o.length ? o[Math.floor(o.length / 2)] : 0; }
+
+  /** Agrupa los trazos en renglones (en el orden en que se escribieron) y los renglones en párrafos. */
+  function agruparRenglones(trazos) {
+    const cajas = trazos.map(t => {
+      const pts = t.h === 'regla' ? [t.p[0], t.p[t.p.length - 1]] : t.p;
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      return { pts, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    });
+    const alto = Math.max(30, mediana(cajas.map(c => c.y1 - c.y0)));
+    const renglones = [];
+    let r = null;
+    for (const c of cajas) {
+      const cy = (c.y0 + c.y1) / 2;
+      const nuevo = !r || (cy - r.base > alto * 0.9 && c.x0 < r.x1 - alto * 0.6) || r.base - cy > alto * 1.6;
+      if (nuevo) { r = { trazos: [], centros: [], x1: 0 }; renglones.push(r); }
+      r.trazos.push(c.pts); r.centros.push(cy); r.x1 = Math.max(r.x1, c.x1);
+      r.base = mediana(r.centros);
+    }
+    renglones.sort((a, b) => a.base - b.base);
+    const saltos = renglones.slice(1).map((x, i) => x.base - renglones[i].base);
+    const limite = saltos.length >= 3 ? Math.max(mediana(saltos) * 1.6, alto * 2) : alto * 2.5;
+    renglones.forEach((x, i) => x.parrafoNuevo = i > 0 && saltos[i - 1] > limite);
+    return renglones;
+  }
+
+  async function aImprenta(fig) {
+    const n = nota;
+    const datos = leerJSON(fig.dataset.trazos, {});
+    const trazos = (datos.trazos || []).filter(t => t.p && t.p.length && t.h !== 'img' && t.h !== 'resaltador');
+    if (!trazos.length) return avisar('El dibujo no tiene letra escrita');
+    const renglones = agruparRenglones(trazos);
+    abrirHoja('<h2>🔤 Leyendo tu letra…</h2><p class="texto" id="tinta-estado">Un momento.</p>');
+    const r = await pedir('reconocerEscritura', JSON.stringify(renglones.map(x => x.trazos)));
+    cerrarHoja();
+    if (!r.ok) return avisar(r.error || 'No se pudo leer la letra');
+    // Une los renglones en párrafos (un renglón vacío entre párrafos)
+    const parrafos = [];
+    renglones.forEach((x, i) => {
+      const t = (r.lineas[i] || '').trim();
+      if (!t) return;
+      if (!parrafos.length || x.parrafoNuevo) parrafos.push(t);
+      else parrafos[parrafos.length - 1] += ' ' + t;
+    });
+    if (!parrafos.length) return avisar('No se reconoció texto');
+    const texto = parrafos.map(p => p.charAt(0).toUpperCase() + p.slice(1)).join('\n\n');
+    // También mejora la búsqueda de este dibujo
+    const img = fig.querySelector('img');
+    if (img && n) { n.textos = n.textos || {}; n.textos[img.dataset.ruta] = { tipo: 'dibujo', texto }; }
+    const html = texto.split('\n\n').map(p => '<p>' + esc(p) + '</p>').join('');
+    const h = abrirHoja('<h2>Letra de imprenta</h2><div class="campos"><textarea id="tinta-texto" rows="7"></textarea></div>' +
+      '<p class="texto" style="font-size:.8em;color:#6B6F78">Puedes corregir lo que haga falta antes de ponerlo.</p>' +
+      '<div class="botones"><button class="boton" id="ti-copiar">Copiar</button><button class="boton" id="ti-debajo">Poner debajo</button></div>' +
+      '<div class="botones" style="padding-top:0"><button class="boton primario" id="ti-cambiar">Cambiar el dibujo por el texto</button></div>');
+    const ta = h.querySelector('#tinta-texto'); ta.value = texto;
+    const htmlFinal = () => ta.value.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>').join('');
+    const ponerDebajo = () => { rango = document.createRange(); rango.setStart(fig, 0); rango.collapse(true); insertarBloque(htmlFinal()); };
+    h.querySelector('#ti-copiar').onclick = () => { Escritura.copiar(ta.value); cerrarHoja(); };
+    h.querySelector('#ti-debajo').onclick = () => { cerrarHoja(); ponerDebajo(); };
+    h.querySelector('#ti-cambiar').onclick = async () => {
+      cerrarHoja();
+      ponerDebajo();
+      fig.remove();
+      marcarCambio();
+      avisar('Listo. Si quieres el dibujo de vuelta: ⋯ → Historial de cambios');
+    };
+    marcarCambio();
+    return html;
+  }
+
   /** Anotar o firmar una foto o una página (escaneo/PDF). Se guarda una copia; la original no se toca. */
   async function anotar(el, tipo) {
     const original = el.dataset.original || el.dataset.ruta;
@@ -658,6 +729,7 @@ const Editor = (() => {
       ops.push({ ico: '🔤', t: 'Copiar el texto de la foto', f: () => copiarTextoImagen(fig.querySelector('img').dataset.ruta) });
       ops.push({ ico: '📤', t: 'Compartir', f: () => N.compartirArchivo(fig.querySelector('img').dataset.ruta) });
     } else if (fig.classList.contains('dibujo')) {
+      ops.push({ ico: '🔤', t: 'Convertir a letra de imprenta', f: () => aImprenta(fig) });
       ops.push({ ico: '✍️', t: 'Editar dibujo', f: () => editarDibujo(fig) });
       ops.push({ ico: '📤', t: 'Compartir imagen', f: () => N.compartirArchivo(fig.querySelector('img').dataset.ruta) });
     } else if (fig.classList.contains('paginas')) {

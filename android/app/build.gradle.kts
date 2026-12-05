@@ -58,6 +58,8 @@ dependencies {
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
     // Leer texto en fotos, escaneos y letra manuscrita (sin internet)
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Letra escrita a mano → letra de imprenta (sin internet después de bajar el modelo)
+    implementation("com.google.mlkit:digital-ink-recognition:18.1.0")
     // Reconocer objetos en las fotos para la búsqueda (sin internet)
     implementation("com.google.mlkit:image-labeling:17.0.9")
     // Transcripción de audio en tiempo real sin internet (Vosk)

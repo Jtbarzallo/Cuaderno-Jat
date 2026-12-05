@@ -21,3 +21,10 @@
 
 ## 2026-12-04 · v1.0.2
 - APK más liviano: solo se incluye la versión para procesadores de 64 bits (arm64, la del Redmi Note 11). La v1.0.1 pesaba 67 MB.
+
+## 2026-12-04 · v1.0.3
+- Pedido de Jorge (después de probar en el Redmi): transformar lo escrito a mano en letra de imprenta.
+- Nuevo Tinta.kt con ML Kit Digital Ink Recognition (español). Se usa con los trazos guardados del dibujo (más preciso que leer la foto).
+- Los trazos se agrupan en renglones según el orden en que se escribieron y los renglones en párrafos según el espacio entre ellos.
+- Respaldo: el dibujo original sigue en el historial de la nota si se cambia por el texto.
+- Probado con trazos simulados: 2 párrafos reconocidos y puestos en la nota.

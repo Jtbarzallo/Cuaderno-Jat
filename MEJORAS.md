@@ -27,6 +27,9 @@
 - [x] Respaldo: todo en Documentos/CuadernoJAT + respaldo completo .zip; registro de errores en archivo.
 - [x] Letra grande ajustable, nombre del producto en negrita, firma JanOceans en Ajustes.
 
+## Hechas (v1.0.3 — 2026-12-04)
+- [x] Convertir letra escrita a mano en letra de imprenta: tocar el dibujo → 🔤. Usa el reconocimiento de escritura de Google en español (se baja una vez ~20 MB, luego sin internet). Separa renglones y párrafos, deja corregir el texto, y permite copiar, poner debajo o cambiar el dibujo por el texto (el dibujo queda en el historial). También mejora la búsqueda de ese dibujo.
+
 ## Pendientes / ideas
 - [ ] Probar en el Redmi Note 11 y ajustar lo que haga falta.
 - [ ] Transcribir audios ya grabados (y archivos de audio adjuntos).
