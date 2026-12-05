@@ -18,3 +18,6 @@
 - Colaboración: no hay edición simultánea en vivo (necesitaría servidor); se comparte un paquete que la otra persona importa, edita y devuelve, y el historial guarda las versiones.
 
 **Probado:** interfaz en navegador con simulador (notas, listas, Math Notes y gráficas, tablas, dibujo, resumen, bloqueo cifrado, enlaces, carpetas inteligentes, búsqueda en transcripciones). Falta probar en el Redmi Note 11.
+
+## 2026-12-04 · v1.0.2
+- APK más liviano: solo se incluye la versión para procesadores de 64 bits (arm64, la del Redmi Note 11). La v1.0.1 pesaba 67 MB.
