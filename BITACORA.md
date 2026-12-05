@@ -34,7 +34,7 @@
 - Nuevo diseño solo en estilo.css e index.html (no cambia datos ni funciones; el respaldo sigue igual en Documentos/CuadernoJAT).
 - Probado en navegador: carpetas, lista, nota y hoja de formato.
 
-## 2026-12-04 · v1.1
+## 2026-12-04 · v1.0.5
 - Jorge prefirió la interfaz de sus fotos de ejemplo (cuadernos de colores, papel crema, barra ámbar) y pidió escoger el tipo de hoja.
 - Nuevos archivos: iconos.js (íconos de línea) y cuaderno.css (tema). Se quitó el diseño degradado de la v1.0.4.
 - El tipo de hoja se guarda dentro de cada nota (campo "papel" del archivo JSON en Documentos/CuadernoJAT/notas) → respaldo garantizado. El color y la portada de cada cuaderno se guardan en carpetas.json / ajustes.json (también en Documentos/CuadernoJAT).

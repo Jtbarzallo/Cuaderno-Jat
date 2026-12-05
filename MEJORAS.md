@@ -33,7 +33,7 @@
 ## Hechas (v1.0.4 — 2026-12-04)
 - [x] Diseño más estético como el ejemplo de Jorge: fondo degradado celeste-lila-rosado, tarjetas blancas con sombra suave, buscador redondo, botón lápiz con degradado azul-morado, botón "Carpeta" blanco, íconos de línea (ajustes, compartir), botones y casillas con degradado, barra de herramientas flotante y hoja de la nota en tarjeta blanca.
 
-## Hechas (v1.1 — 2026-12-04)
+## Hechas (v1.0.5 — 2026-12-04)
 - [x] Nueva interfaz estilo cuaderno (fotos de ejemplo de Jorge): papel crema, color ámbar, "Cuaderno **JAT**" con JAT en ámbar, íconos de línea.
 - [x] Biblioteca: las carpetas son cuadernos de colores con elástico; cada cuaderno con color y portada (ícono) elegibles; botón "Cuaderno nuevo"; subcuadernos dentro de cada cuaderno.
 - [x] Barra de abajo: Biblioteca, Calendario, Favoritos, Ajustes.
