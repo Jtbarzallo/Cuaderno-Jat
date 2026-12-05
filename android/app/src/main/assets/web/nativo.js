@@ -60,7 +60,10 @@ function crearSimulado() {
     leerImagen: (pid, r) => responder(pid, { ok: true, ruta: r, texto: 'FACTURA 001 total 25.30', etiquetas: ['papel documento'] }),
     paginasPdf: (pid, r, id) => responder(pid, { ok: true, paginas: ['adjuntos/' + id + '/doc_p1.jpg', 'adjuntos/' + id + '/doc_p2.jpg'] }),
     crearPdf: (pid, l, id, n) => responder(pid, { ok: true, ruta: 'adjuntos/' + id + '/' + n + '.pdf' }),
-    reconocerEscritura: (pid, l) => responder(pid, { ok: true, lineas: JSON.parse(l).map((x, i) => ['puede poner', 'uno nuevo', 'no sabemos', 'cuantos', 'delantales', 'negros', 'tenemos'][i] || 'texto') }),
+    reconocerEscritura: (pid, l, ctx, w) => {
+      if (w) { const letras = 'holamundo'; N._k = ((N._k || 0) + 1); const x = letras[(N._k - 1) % letras.length]; return responder(pid, { ok: true, lineas: [x], opciones: [[x, x.toUpperCase(), 'o']] }); }
+      responder(pid, { ok: true, lineas: JSON.parse(l).map((x, i) => ['puede poner', 'uno nuevo', 'no sabemos', 'cuantos', 'delantales', 'negros', 'tenemos'][i] || 'texto') });
+    },
     modeloVozListo: () => true, descargarModeloVoz() {}, grabando: () => false,
     grabar: (pid, id) => {
       responder(pid, { ok: true, ruta: 'adjuntos/' + id + '/audio.m4a' });

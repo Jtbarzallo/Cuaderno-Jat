@@ -43,6 +43,12 @@
 - [x] Barra de herramientas ámbar con nombres: Formato, Lápiz, Cámara, Micrófono, Tareas, Etiquetas, Tabla, Dictar, Enlace, IA.
 - [x] Botón Etiquetas: elegir una etiqueta existente o crear una nueva.
 
+## Hechas (v1.0.6 — 2026-12-04)
+- [x] Cuadro de escritura grande (botón "Escribir"): se escribe letra por letra (o palabra) con el dedo en un cuadro grande con renglón guía; al parar un momento la letra pasa a la hoja.
+- [x] Modo "Mi letra": la letra se achica y queda en el renglón con la letra de Jorge (dibujo SVG guardado dentro de la nota; además se lee en segundo plano para poder buscarla).
+- [x] Modo "Letra bonita": se reconoce cada letra (con el texto anterior como ayuda) y se escribe con letra manuscrita Caveat (licencia libre OFL, incluida en la app); muestra "Leí:" con otras opciones para corregir con un toque.
+- [x] Botones Espacio, Borrar, Renglón nuevo y Listo; botón para cambiar de modo (se recuerda).
+
 ## Pendientes / ideas
 - [ ] Probar en el Redmi Note 11 y ajustar lo que haga falta.
 - [ ] Transcribir audios ya grabados (y archivos de audio adjuntos).

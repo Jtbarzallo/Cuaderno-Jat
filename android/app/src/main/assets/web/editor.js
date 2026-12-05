@@ -28,6 +28,7 @@ const Editor = (() => {
     document.getElementById('b-deshacer').onclick = () => { ed.focus(); document.execCommand('undo'); };
     document.getElementById('b-compartir').onclick = menuCompartir;
     document.getElementById('b-papel').onclick = menuPapel;
+    iniciarLupa();
     document.getElementById('b-editor-menu').onclick = menuNota;
     document.getElementById('b-desbloquear').onclick = desbloquear;
     document.getElementById('b-detener').onclick = () => N.detenerGrabacion();
@@ -113,6 +114,7 @@ const Editor = (() => {
   /** Al salir de la nota: guarda, da formato a las #etiquetas y borra la nota si quedó vacía. */
   async function cerrar() {
     if (!nota) return;
+    if (L.abierto) cerrarLupa();
     if (!(nota.bloqueada && !nota._abierta)) {
       if (estilizarEtiquetas()) cambios = true;
       await guardar();
@@ -459,6 +461,7 @@ const Editor = (() => {
       case 'enlace': return elegirEnlace();
       case 'escritura': return herramientasEscritura();
       case 'etiqueta': return menuEtiquetas();
+      case 'lupa': return abrirLupa();
     }
   }
 
@@ -663,7 +666,7 @@ const Editor = (() => {
     if (!trazos.length) return avisar('El dibujo no tiene letra escrita');
     const renglones = agruparRenglones(trazos);
     abrirHoja('<h2>🔤 Leyendo tu letra…</h2><p class="texto" id="tinta-estado">Un momento.</p>');
-    const r = await pedir('reconocerEscritura', JSON.stringify(renglones.map(x => x.trazos)));
+    const r = await pedir('reconocerEscritura', JSON.stringify(renglones.map(x => x.trazos)), '', 0, 0);
     cerrarHoja();
     if (!r.ok) return avisar(r.error || 'No se pudo leer la letra');
     // Une los renglones en párrafos (un renglón vacío entre párrafos)
@@ -911,6 +914,186 @@ const Editor = (() => {
         }
         marcarCambio(); Mate.procesar(ed, true);
       }
+    });
+  }
+
+  // ================= Cuadro de escritura grande (letra por letra) =================
+  // "Mi letra": lo que escribes se achica y queda en el renglón con tu propia letra (dibujo SVG dentro de la nota).
+  // "Letra bonita": se reconoce cada letra y se escribe con letra manuscrita de la app (se puede buscar y copiar).
+  const L = { abierto: false, trazos: [], actual: null, timer: null, ultimo: null, cv: null, g: null };
+
+  function abrirLupa() {
+    if (L.abierto) return cerrarLupa();
+    L.abierto = true;
+    const panel = document.getElementById('lupa');
+    panel.classList.remove('oculto');
+    document.querySelector('[data-h=lupa]').classList.add('sel');
+    ed.setAttribute('inputmode', 'none');
+    document.activeElement && document.activeElement.blur();
+    if (!rango || !ed.contains(rango.startContainer)) { rango = document.createRange(); rango.selectNodeContents(ed); rango.collapse(false); }
+    L.cv = document.getElementById('lupa-lienzo');
+    const dpr = window.devicePixelRatio || 1;
+    L.cv.width = L.cv.clientWidth * dpr; L.cv.height = L.cv.clientHeight * dpr;
+    L.g = L.cv.getContext('2d'); L.g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pintarModoLupa();
+    dibujarLupa();
+  }
+
+  function cerrarLupa() {
+    if (L.trazos.length) confirmarLupa();
+    L.abierto = false;
+    document.getElementById('lupa').classList.add('oculto');
+    const b = document.querySelector('[data-h=lupa]'); if (b) b.classList.remove('sel');
+    ed.removeAttribute('inputmode');
+  }
+
+  function pintarModoLupa() {
+    const b = document.querySelector('#lupa [data-l=modo]');
+    b.textContent = D.ajustes.modoLupa === 'bonita' ? '✒️ Letra bonita' : '✍️ Mi letra';
+  }
+
+  function dibujarLupa() {
+    const g = L.g, w = L.cv.clientWidth, h = L.cv.clientHeight;
+    g.clearRect(0, 0, w, h);
+    // renglón guía: línea de abajo (base) y línea punteada a media altura
+    g.strokeStyle = 'rgba(150,115,60,.45)'; g.lineWidth = 2; g.setLineDash([]);
+    g.beginPath(); g.moveTo(10, h * .72); g.lineTo(w - 10, h * .72); g.stroke();
+    g.setLineDash([8, 8]); g.strokeStyle = 'rgba(150,115,60,.3)';
+    g.beginPath(); g.moveTo(10, h * .42); g.lineTo(w - 10, h * .42); g.stroke();
+    g.setLineDash([]);
+    g.strokeStyle = '#2E2A24'; g.lineWidth = 7; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const t of L.trazos.concat(L.actual ? [L.actual] : [])) {
+      g.beginPath(); g.moveTo(t[0][0], t[0][1]);
+      if (t.length === 1) g.lineTo(t[0][0] + .1, t[0][1]);
+      for (const p of t) g.lineTo(p[0], p[1]);
+      g.stroke();
+    }
+  }
+
+  function puntoLupa(e) { const r = L.cv.getBoundingClientRect(); return [Math.round(e.clientX - r.left), Math.round(e.clientY - r.top)]; }
+
+  function iniciarLupa() {
+    const cv = document.getElementById('lupa-lienzo');
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); clearTimeout(L.timer); L.actual = [puntoLupa(e)]; dibujarLupa(); });
+    cv.addEventListener('pointermove', e => {
+      if (!L.actual) return;
+      for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) L.actual.push(puntoLupa(ev));
+      dibujarLupa();
+    });
+    const fin = () => {
+      if (!L.actual) return;
+      L.trazos.push(L.actual); L.actual = null; dibujarLupa();
+      clearTimeout(L.timer);
+      L.timer = setTimeout(confirmarLupa, 900); // al dejar de escribir un momento, la letra pasa a la hoja
+    };
+    cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
+    document.querySelectorAll('#lupa [data-l]').forEach(b => {
+      b.addEventListener('pointerdown', e => e.preventDefault());
+      b.onclick = () => accionLupa(b.dataset.l);
+    });
+  }
+
+  function accionLupa(a) {
+    if (a === 'modo') { D.ajustes.modoLupa = D.ajustes.modoLupa === 'bonita' ? 'mano' : 'bonita'; guardarAjustes(); pintarModoLupa(); return; }
+    if (a === 'cerrar') return cerrarLupa();
+    if (L.trazos.length) confirmarLupa();
+    if (a === 'espacio') ponerEnHoja(document.createTextNode(' '));
+    else if (a === 'enter') {
+      const b = bloqueDe(rango.startContainer, false);
+      const p = document.createElement('p'); p.innerHTML = '<br>';
+      if (b) b.after(p); else ed.appendChild(p);
+      rango = document.createRange(); rango.setStart(p, 0); rango.collapse(true);
+      marcarCambio();
+    } else if (a === 'borrar') borrarAtras();
+    document.getElementById('lupa-leido').innerHTML = '';
+  }
+
+  /** Pone un nodo donde va el cursor y deja el cursor después. */
+  function ponerEnHoja(nodo) {
+    if (!rango || !ed.contains(rango.startContainer)) { rango = document.createRange(); rango.selectNodeContents(ed.lastElementChild || ed); rango.collapse(false); }
+    // si el renglón está vacío (<br>), se quita el <br>
+    const b = bloqueDe(rango.startContainer, true);
+    if (b && b.childNodes.length === 1 && b.firstChild.nodeName === 'BR') { b.innerHTML = ''; rango.setStart(b, 0); rango.collapse(true); }
+    rango.insertNode(nodo);
+    rango.setStartAfter(nodo); rango.collapse(true);
+    marcarCambio();
+    setTimeout(() => (nodo.nodeType === 1 ? nodo : nodo.parentNode).scrollIntoView({ block: 'nearest' }), 30);
+  }
+
+  function borrarAtras() {
+    if (!rango) return;
+    const c = rango.startContainer, o = rango.startOffset;
+    if (c.nodeType === 3 && o > 0) {
+      c.nodeValue = c.nodeValue.slice(0, o - 1) + c.nodeValue.slice(o);
+      rango.setStart(c, o - 1); rango.collapse(true);
+    } else {
+      let ant = c.nodeType === 3 ? c.previousSibling : c.childNodes[o - 1];
+      if (ant && ant.nodeType === 3 && !ant.nodeValue.length) { const x = ant.previousSibling; ant.remove(); ant = x; }
+      if (ant && ant.classList && ant.classList.contains('bonita') && ant.textContent.length > 1) ant.textContent = ant.textContent.slice(0, -1);
+      else if (ant) { const x = ant.previousSibling; ant.remove(); if (x) { rango.setStartAfter(x); rango.collapse(true); } }
+    }
+    marcarCambio();
+  }
+
+  function textoAntes() {
+    try { const r = document.createRange(); r.selectNodeContents(ed); r.setEnd(rango.startContainer, rango.startOffset); return r.toString().slice(-20); }
+    catch (e) { return ''; }
+  }
+
+  async function confirmarLupa() {
+    clearTimeout(L.timer);
+    const trazos = L.trazos; L.trazos = []; dibujarLupa();
+    if (!trazos.length) return;
+    const h = L.cv.clientHeight;
+    const xs = trazos.flat().map(p => p[0]);
+    const x0 = Math.max(0, Math.min(...xs) - 10), x1 = Math.max(...xs) + 10;
+    if (D.ajustes.modoLupa === 'bonita') {
+      const r = await pedir('reconocerEscritura', JSON.stringify([trazos]), textoAntes(), L.cv.clientWidth, h);
+      if (!r.ok) return avisar(r.error || 'No se pudo leer la letra');
+      const texto = (r.lineas[0] || '').trim();
+      if (!texto) return avisar('No se entendió, escribe otra vez');
+      ponerBonita(texto);
+      mostrarOpciones((r.opciones && r.opciones[0]) || [], texto);
+    } else {
+      const ancho = x1 - x0;
+      const d = trazos.map(t => 'M' + t.map(p => (p[0] - x0) + ' ' + p[1]).join('L')).join('');
+      const em = 2.1;
+      const sp = document.createElement('span');
+      sp.className = 'mano'; sp.contentEditable = 'false';
+      sp.innerHTML = '<svg viewBox="0 0 ' + ancho + ' ' + h + '" width="' + (ancho / h * em).toFixed(3) + 'em" height="' + em + 'em"><title></title><path d="' + d +
+        '" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      ponerEnHoja(sp);
+      // En segundo plano se lee la letra para poder buscarla después
+      pedir('reconocerEscritura', JSON.stringify([trazos]), textoAntes(), L.cv.clientWidth, h).then(r => {
+        if (r.ok && r.lineas[0]) { sp.querySelector('title').textContent = r.lineas[0]; marcarCambio(); }
+      });
+    }
+  }
+
+  function ponerBonita(texto) {
+    const c = rango && rango.startContainer, o = rango && rango.startOffset;
+    const ant = c && (c.nodeType === 3 ? (o === c.nodeValue.length ? c.parentNode : null) : c.childNodes[o - 1]);
+    if (ant && ant.classList && ant.classList.contains('bonita')) {
+      ant.textContent += texto; rango.setStartAfter(ant); rango.collapse(true); marcarCambio();
+    } else {
+      const sp = document.createElement('span'); sp.className = 'bonita'; sp.textContent = texto;
+      ponerEnHoja(sp);
+    }
+    L.ultimo = texto;
+  }
+
+  /** Muestra lo que se leyó y otras opciones por si se equivocó. */
+  function mostrarOpciones(opciones, elegido) {
+    const c = document.getElementById('lupa-leido');
+    const otras = opciones.filter(x => x && x.trim() !== elegido).slice(0, 4);
+    c.innerHTML = '<span>Leí: <b>' + esc(elegido) + '</b></span>' + otras.map(x => '<button class="chip" data-o="' + esc(x.trim()) + '">' + esc(x.trim()) + '</button>').join('');
+    c.querySelectorAll('[data-o]').forEach(b => {
+      b.addEventListener('pointerdown', e => e.preventDefault());
+      b.onclick = () => {
+        for (let i = 0; i < elegido.length; i++) borrarAtras();
+        ponerBonita(b.dataset.o);
+        mostrarOpciones(opciones, b.dataset.o);
+      };
     });
   }
 

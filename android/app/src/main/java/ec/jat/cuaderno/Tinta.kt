@@ -8,6 +8,8 @@ import com.google.mlkit.vision.digitalink.DigitalInkRecognitionModel
 import com.google.mlkit.vision.digitalink.DigitalInkRecognitionModelIdentifier
 import com.google.mlkit.vision.digitalink.DigitalInkRecognizerOptions
 import com.google.mlkit.vision.digitalink.Ink
+import com.google.mlkit.vision.digitalink.RecognitionContext
+import com.google.mlkit.vision.digitalink.WritingArea
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -22,7 +24,7 @@ object Tinta {
     }
 
     /** lineas: [[ [[x,y],[x,y]...], trazo2... ], linea2...] → textos por línea. */
-    fun reconocer(lineas: JSONArray, avisar: (JSONObject) -> Unit): JSONObject {
+    fun reconocer(lineas: JSONArray, contexto: String, ancho: Float, alto: Float, avisar: (JSONObject) -> Unit): JSONObject {
         val gestor = RemoteModelManager.getInstance()
         if (!Tasks.await(gestor.isModelDownloaded(modelo))) {
             avisar(JSONObject().put("estado", "descargando"))
@@ -30,6 +32,7 @@ object Tinta {
         }
         val lector = DigitalInkRecognition.getClient(DigitalInkRecognizerOptions.builder(modelo).build())
         val textos = JSONArray()
+        val opciones = JSONArray()
         try {
             for (i in 0 until lineas.length()) {
                 val trazos = lineas.getJSONArray(i)
@@ -44,12 +47,19 @@ object Tinta {
                     }
                     tinta.addStroke(t.build())
                 }
-                val r = Tasks.await(lector.recognize(tinta.build()))
+                // El texto anterior y el tamaño del cuadro ayudan a reconocer letras sueltas
+                val r = if (ancho > 0 && alto > 0) {
+                    val ctx = RecognitionContext.builder().setPreContext(contexto).setWritingArea(WritingArea(ancho, alto)).build()
+                    Tasks.await(lector.recognize(tinta.build(), ctx))
+                } else Tasks.await(lector.recognize(tinta.build()))
                 textos.put(r.candidates.firstOrNull()?.text ?: "")
+                val alt = JSONArray()
+                r.candidates.take(5).forEach { alt.put(it.text) }
+                opciones.put(alt)
             }
         } finally {
             lector.close()
         }
-        return JSONObject().put("ok", true).put("lineas", textos)
+        return JSONObject().put("ok", true).put("lineas", textos).put("opciones", opciones)
     }
 }

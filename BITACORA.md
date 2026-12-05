@@ -40,3 +40,10 @@
 - El tipo de hoja se guarda dentro de cada nota (campo "papel" del archivo JSON en Documentos/CuadernoJAT/notas) → respaldo garantizado. El color y la portada de cada cuaderno se guardan en carpetas.json / ajustes.json (también en Documentos/CuadernoJAT).
 - Corrección: los cuadernos creados al mismo instante podían tener el mismo código; ahora el código lleva una parte al azar.
 - Probado en navegador: biblioteca, nota con cuadrícula, opciones de papel, calendario y favoritos.
+
+## 2026-12-04 · v1.0.6
+- Idea de Jorge: como la pantalla es pequeña, escribir letra por letra en un cuadro grande y que se vaya armando la frase en la hoja. Eligió la opción C: poder escoger entre su propia letra y letra manuscrita de la app.
+- Reconocimiento (Tinta.kt) ahora recibe el texto anterior y el tamaño del cuadro, y devuelve hasta 5 opciones.
+- Fuente Caveat (fuentes/caveat.woff2, licencia OFL en fuentes/OFL-Caveat.txt), sin internet.
+- Respaldo: lo escrito con "Mi letra" queda como dibujo dentro del archivo de la nota (Documentos/CuadernoJAT/notas), no en archivos aparte.
+- Probado en navegador con trazos simulados en los dos modos, espacio y borrar.

@@ -225,9 +225,9 @@ class Puente(private val a: MainActivity) {
         }
     }
 
-    @JavascriptInterface fun reconocerEscritura(pid: String, lineas: String) {
+    @JavascriptInterface fun reconocerEscritura(pid: String, lineas: String, contexto: String, ancho: Double, alto: Double) {
         thread {
-            try { responder(pid, Tinta.reconocer(JSONArray(lineas)) { j -> a.enviar("tinta", j.toString()) }) }
+            try { responder(pid, Tinta.reconocer(JSONArray(lineas), contexto, ancho.toFloat(), alto.toFloat()) { j -> a.enviar("tinta", j.toString()) }) }
             catch (e: Exception) { fallo(pid, "No se pudo reconocer la letra. La primera vez necesita internet para bajar el reconocimiento de escritura.") }
         }
     }

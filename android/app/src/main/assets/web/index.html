@@ -76,8 +76,21 @@
       <button class="boton peligro" id="b-detener">⏹ Detener</button></div>
     <div id="grab-texto" class="grab-texto"></div>
   </div>
+  <div id="lupa" class="lupa oculto">
+    <div class="lupa-barra">
+      <button class="chip activo" data-l="modo">✍️ Mi letra</button>
+      <span class="hueco-l"></span>
+      <button class="lb" data-l="espacio">␣<small>Espacio</small></button>
+      <button class="lb" data-l="borrar">⌫<small>Borrar</small></button>
+      <button class="lb" data-l="enter">↵<small>Renglón</small></button>
+      <button class="lb" data-l="cerrar">✓<small>Listo</small></button>
+    </div>
+    <div id="lupa-leido" class="lupa-leido"></div>
+    <canvas id="lupa-lienzo"></canvas>
+  </div>
   <footer class="herramientas" id="herramientas">
     <button data-h="formato"><b class="aa">Aa</b><small>Formato</small></button>
+    <button data-h="lupa" data-i="escribir"><small>Escribir</small></button>
     <button data-h="dibujo" data-i="lapiz"><small>Lápiz</small></button>
     <button data-h="adjuntar" data-i="camara"><small>Cámara</small></button>
     <button data-h="grabar" data-i="microfono"><small>Micrófono</small></button>

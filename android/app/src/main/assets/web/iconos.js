@@ -39,6 +39,7 @@ const ICONOS = {
   papelera: '<path d="M5 7h14M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   filtro: '<path d="M4 5h16l-6 8v6l-4-2v-4z"/>',
   escuela: '<path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/>',
+  escribir: '<rect x="3" y="13" width="18" height="8" rx="2"/><path d="M6 18c1-2 2-2 3 0s2 2 3 0 2-2 3 0"/><path d="M14 3l4 4-6 6H8V9z"/>',
   cerrar: '<path d="M6 6l12 12M18 6L6 18"/>'
 };
 
