@@ -179,3 +179,11 @@ body.nav-on .nav { display: flex; }
 .lupa-leido .chip { padding: 4px 12px; font-family: "Caveat", cursive; font-size: 1.2em; }
 #lupa-lienzo { display: block; width: 100%; height: 210px; background: #FFFDF6; border: 2px dashed #D9C9A4; border-radius: 16px; touch-action: none; }
 .lupa-barra .chip { white-space: nowrap; font-size: .8em; padding: 10px 14px; }
+
+.lupa-barra .lb.activo { background: var(--ambar); color: #fff; }
+.lupa-barra .lb.activo small { color: #fff; }
+.lupa-barra { overflow-x: auto; }
+.lupa-barra .lb { flex: none; min-width: 52px; }
+.editor sup .bonita { font-size: 1.15em; }
+.editor sup .mano { vertical-align: baseline; }
+.editor sup .mano svg { bottom: 0.15em !important; }

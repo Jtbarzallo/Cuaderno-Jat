@@ -1004,6 +1004,13 @@ const Editor = (() => {
   function accionLupa(a) {
     if (a === 'modo') { D.ajustes.modoLupa = D.ajustes.modoLupa === 'bonita' ? 'mano' : 'bonita'; guardarAjustes(); pintarModoLupa(); return; }
     if (a === 'cerrar') return cerrarLupa();
+    if (a === 'arriba') {
+      if (L.trazos.length) confirmarLupa();
+      L.arriba = !L.arriba;
+      document.querySelector('#lupa [data-l=arriba]').classList.toggle('activo', L.arriba);
+      if (L.arriba) avisar('Lo próximo que escribas irá arriba (exponente)');
+      return;
+    }
     if (L.trazos.length) confirmarLupa();
     if (a === 'espacio') ponerEnHoja(document.createTextNode(' '));
     else if (a === 'enter') {
@@ -1061,12 +1068,25 @@ const Editor = (() => {
     const xs = trazos.flat().map(p => p[0]);
     const x0 = Math.max(0, Math.min(...xs) - 10), x1 = Math.max(...xs) + 10;
     if (D.ajustes.modoLupa === 'bonita') {
-      const r = await pedir('reconocerEscritura', JSON.stringify([trazos]), textoAntes(), L.cv.clientWidth, h);
-      if (!r.ok) return avisar(r.error || 'No se pudo leer la letra');
-      const texto = (r.lineas[0] || '').trim();
-      if (!texto) return avisar('No se entendió, escribe otra vez');
-      ponerBonita(texto);
-      mostrarOpciones((r.opciones && r.opciones[0]) || [], texto);
+      const arriba = L.arriba; apagarArriba();
+      // Lo escrito arriba y a la derecha (como el 2 de x²) se separa y va como exponente
+      const { base, alto } = arriba ? { base: [], alto: trazos } : separarExponente(trazos, h);
+      const leer = async t => {
+        const r = await pedir('reconocerEscritura', JSON.stringify([t]), textoAntes(), L.cv.clientWidth, h);
+        return r.ok ? { texto: (r.lineas[0] || '').trim(), opciones: (r.opciones && r.opciones[0]) || [] } : { texto: '', error: r.error };
+      };
+      if (base.length && alto.length) {
+        const a = await leer(base), b = await leer(alto);
+        if (!a.texto && !b.texto) return avisar(a.error || 'No se entendió, escribe otra vez');
+        if (a.texto) ponerBonita(a.texto);
+        if (b.texto) ponerBonita(b.texto, true);
+        document.getElementById('lupa-leido').innerHTML = '<span>Leí: <b>' + esc(a.texto) + '<sup>' + esc(b.texto) + '</sup></b> · exponente puesto arriba</span>';
+        return;
+      }
+      const r = await leer(base.length ? base : alto);
+      if (!r.texto) return avisar(r.error || 'No se entendió, escribe otra vez');
+      ponerBonita(r.texto, !!arriba);
+      mostrarOpciones(r.opciones, r.texto);
     } else {
       const ancho = x1 - x0;
       const d = trazos.map(t => 'M' + t.map(p => (p[0] - x0) + ' ' + p[1]).join('L')).join('');
@@ -1075,8 +1095,15 @@ const Editor = (() => {
       sp.className = 'mano'; sp.contentEditable = 'false';
       sp.innerHTML = '<svg viewBox="0 0 ' + ancho + ' ' + h + '" width="' + (ancho / h * em).toFixed(3) + 'em" height="' + em + 'em"><title></title><path d="' + d +
         '" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      ajustarMano(sp);
-      ponerEnHoja(sp);
+      if (L.arriba) {
+        apagarArriba();
+        sp.dataset.esc = '0.6'; ajustarMano(sp);
+        const sup = document.createElement('sup'); sup.appendChild(sp);
+        ponerEnHoja(sup);
+      } else {
+        ajustarMano(sp);
+        ponerEnHoja(sp);
+      }
       // En segundo plano se lee la letra para poder buscarla después
       pedir('reconocerEscritura', JSON.stringify([trazos]), textoAntes(), L.cv.clientWidth, h).then(r => {
         if (r.ok && r.lineas[0]) { sp.querySelector('title').textContent = r.lineas[0]; marcarCambio(); }
@@ -1084,7 +1111,38 @@ const Editor = (() => {
     }
   }
 
-  function ponerBonita(texto) {
+  /** Separa los trazos que están arriba y a la derecha (exponente) de los demás. */
+  function separarExponente(trazos, h) {
+    const cajas = trazos.map(t => {
+      const xs = t.map(p => p[0]), ys = t.map(p => p[1]);
+      return { t, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    });
+    const esPunto = c => c.x1 - c.x0 < 14 && c.y1 - c.y0 < 14;
+    const altas = cajas.filter(c => !esPunto(c) && c.y1 < h * 0.5);
+    const normales = cajas.filter(c => !altas.includes(c));
+    if (!altas.length || !normales.length) return { base: trazos, alto: [] };
+    const finBase = Math.max(...normales.filter(c => !esPunto(c)).map(c => c.x1), 0);
+    const ancho = finBase - Math.min(...normales.map(c => c.x0));
+    // solo cuenta como exponente si empieza casi al final de lo de abajo (así la raya de la t no se confunde)
+    const exp = altas.filter(c => c.x0 >= finBase - ancho * 0.15);
+    if (!exp.length) return { base: trazos, alto: [] };
+    return { base: cajas.filter(c => !exp.includes(c)).map(c => c.t), alto: exp.map(c => c.t) };
+  }
+
+  function apagarArriba() {
+    L.arriba = false;
+    const b = document.querySelector('#lupa [data-l=arriba]'); if (b) b.classList.remove('activo');
+  }
+
+  function ponerBonita(texto, comoExponente) {
+    if (comoExponente) {
+      const sup = document.createElement('sup');
+      const sp = document.createElement('span'); sp.className = 'bonita'; sp.textContent = texto;
+      sup.appendChild(sp);
+      ponerEnHoja(sup);
+      L.ultimo = texto;
+      return;
+    }
     const c = rango && rango.startContainer, o = rango && rango.startOffset;
     const ant = c && (c.nodeType === 3 ? (o === c.nodeValue.length ? c.parentNode : null) : c.childNodes[o - 1]);
     if (ant && ant.classList && ant.classList.contains('bonita')) {

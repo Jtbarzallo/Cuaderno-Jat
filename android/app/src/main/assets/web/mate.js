@@ -36,10 +36,11 @@ const Mate = (() => {
         const baja = pal.toLowerCase();
         if (FUN[baja]) t.push({ t: 'f', v: FUN[baja] });
         else if (baja === 'pi' || pal === 'π') t.push({ t: 'c', v: 'pi' });
-        else if (/^[a-zA-Z]$/.test(pal) || !/^[a-z]+$/i.test(pal)) t.push({ t: 'v', v: pal });
+        else if (/^[a-zA-Z]$/.test(pal)) t.push({ t: 'v', v: pal.toLowerCase() });
+        else if (!/^[a-z]+$/i.test(pal)) t.push({ t: 'v', v: pal });
         else {
           // varias letras seguidas: si es una variable conocida se usa entera, si no se separa (2xy = 2·x·y)
-          t.push({ t: 'v', v: pal, partes: [...pal] });
+          t.push({ t: 'v', v: pal, partes: [...pal].map(x => x.toLowerCase()) });
         }
         i = j; continue;
       }
@@ -204,11 +205,11 @@ const Mate = (() => {
             const exprT = asig ? asig[2] : cuerpo;
             if (exprT.trim()) {
               const v = evaluar(parsear(exprT), vars, grados);
-              if (asig) vars[asig[1]] = v;
+              if (asig) vars[asig[1].length === 1 ? asig[1].toLowerCase() : asig[1]] = v;
               res = formato(v);
             }
           } else if (asig && !/[=<>]/.test(asig[2])) {
-            const nombre = asig[1];
+            const nombre = asig[1].length === 1 ? asig[1].toLowerCase() : asig[1];
             const arbol = parsear(asig[2]);
             try {
               const v = evaluar(arbol, vars, grados);

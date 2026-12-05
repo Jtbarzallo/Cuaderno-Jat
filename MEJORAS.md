@@ -59,6 +59,11 @@
 - [x] Arreglado "Sin conexión con GitHub" al buscar actualizaciones: si la consulta a GitHub falla (límite de 60 consultas por hora que comparten todas las apps JAT del teléfono), se usa el enlace directo de la última versión, que no tiene límite. El mensaje de error ahora dice el motivo.
 - [x] La búsqueda automática al abrir se hace como máximo cada 6 horas.
 
+## Hechas (v1.0.9 — 2026-12-05)
+- [x] Exponentes en "Letra bonita": lo que se escribe arriba y a la derecha (el 2 de x²) se separa solo y queda como exponente.
+- [x] Botón "x² Arriba" en el cuadro: lo próximo que se escriba va como exponente (en Mi letra y en Letra bonita).
+- [x] Math Notes: x y X son la misma variable (el reconocedor a veces lee X mayúscula).
+
 ## Pendientes / ideas
 - [ ] Escribir quebrados (fracciones) en el cuadro de escritura: Jorge no pudo escribir uno; se le dieron opciones (botón Fracción / escribir sin cortes) y falta que elija.
 - [ ] Probar en el Redmi Note 11 y ajustar lo que haga falta.

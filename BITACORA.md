@@ -60,3 +60,9 @@
 - Causa probable: GitHub permite 60 consultas por hora a su API desde un mismo teléfono y todas las apps JAT consultan al abrir. Desde aquí la API respondía bien.
 - Arreglo: plan B con la página releases/latest (redirige a la última etiqueta) y descarga por releases/latest/download/CuadernoJAT.apk. Se guarda ultimaBusquedaAct en ajustes.json para no consultar a cada rato.
 - Importante: este arreglo llega con la v1.0.8; para pasar de la 1.0.6 a la 1.0.8 hay que instalarla una vez con el enlace directo.
+
+## 2026-12-05 · v1.0.9
+- Jorge: en Letra bonita, x² salía como "X2" y Formato → Exponente no servía con el cuadro abierto; no funcionaba para expresiones algebraicas.
+- Causa: el reconocedor de escritura de Google lee una sola línea de texto y no sabe de exponentes.
+- Arreglo: la app separa por posición los trazos altos a la derecha (no cuenta puntos de la i ni la raya de la t) y los pone en <sup>; botón "Arriba" para forzarlo. Math Notes ya lee <sup> como potencia.
+- Respaldo: los exponentes quedan dentro del archivo de la nota.
