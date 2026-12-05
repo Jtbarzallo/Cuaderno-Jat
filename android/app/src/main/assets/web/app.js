@@ -78,15 +78,26 @@ function avisar(msg) {
 }
 
 /* ================= Navegación ================= */
-const pila = ['p-carpetas'];
-function mostrarPantalla(id) {
+const PESTANAS = { biblioteca: 'p-carpetas', calendario: 'p-calendario', favoritos: 'p-lista', ajustes: 'p-ajustes' };
+let pila = ['p-carpetas'];
+let pestanaActual = 'biblioteca';
+function pintarPantallas() {
+  const id = pila[pila.length - 1];
   document.querySelectorAll('.pantalla').forEach(p => p.classList.toggle('activa', p.id === id));
+  // La barra de abajo solo se ve en las pantallas principales
+  document.body.classList.toggle('nav-on', pila.length === 1 && !App.modoBloqueo);
+  document.querySelectorAll('#nav [data-tab]').forEach(b => b.classList.toggle('activo', b.dataset.tab === pestanaActual));
+  const lista = $('p-lista');
+  lista.classList.toggle('con-nav', pila.length === 1);
+  lista.querySelector('[data-atras]').style.visibility = pila.length === 1 ? 'hidden' : 'visible';
+}
+function mostrarPantalla(id) {
   if (pila[pila.length - 1] !== id) pila.push(id);
+  pintarPantallas();
 }
 function volverDePantalla() {
   if (pila.length > 1) pila.pop();
-  const id = pila[pila.length - 1];
-  document.querySelectorAll('.pantalla').forEach(p => p.classList.toggle('activa', p.id === id));
+  pintarPantallas();
 }
 
 window.atras = () => {
@@ -96,6 +107,7 @@ window.atras = () => {
   if (top === 'p-dibujo') { $('d-cancelar').click(); return true; }
   if (App.modoBloqueo && top === 'p-editor') { Editor.cerrar(); return false; }
   if (pila.length > 1) { App.atras(); return true; }
+  if (pestanaActual !== 'biblioteca') { App.pestana('biblioteca'); return true; }
   if ($('buscar-todo').value) { $('buscar-todo').value = ''; App.pintarCarpetas(); return true; }
   return false;
 };
@@ -103,6 +115,7 @@ window.atras = () => {
 const App = {
   modoBloqueo: false,
   lista: { tipo: 'todas', id: null, titulo: 'Todas las notas' },
+  diaCal: null, mesCal: null,
 
   async atras() {
     const top = pila[pila.length - 1];
@@ -111,10 +124,21 @@ const App = {
     App.refrescar();
   },
 
+  pestana(nombre) {
+    pestanaActual = nombre;
+    pila = [PESTANAS[nombre]];
+    if (nombre === 'favoritos') { App.lista = { tipo: 'fav', titulo: 'Favoritos' }; $('buscar-lista').value = ''; }
+    pintarPantallas();
+    App.refrescar();
+    $(PESTANAS[nombre]).querySelector('.cuerpo').scrollTop = 0;
+  },
+
   refrescar() {
     const top = pila[pila.length - 1];
     if (top === 'p-carpetas') App.pintarCarpetas();
     if (top === 'p-lista') App.pintarLista();
+    if (top === 'p-calendario') App.pintarCalendario();
+    if (top === 'p-ajustes') App.pintarAjustes();
   },
 
   async abrirNota(n, op) {
@@ -127,11 +151,21 @@ const App = {
     let c = carpeta;
     if (c === undefined) c = App.lista.tipo === 'carpeta' && pila.includes('p-lista') ? App.lista.id : null;
     const n = nuevaNota(c, html || '<h1><br></h1>');
+    if (D.ajustes.papel) n.papel = Object.assign({}, D.ajustes.papel);
+    if (App.lista.tipo === 'fav' && pila[pila.length - 1] === 'p-lista') n.fijada = true;
     App.abrirNota(n, { nueva: true });
     return n;
   },
 
-  /* ---------- Carpetas ---------- */
+  /* ---------- Biblioteca: cuadernos ---------- */
+  tapaDe(id) {
+    if (!id) return Object.assign({ color: COLORES_CUADERNO[0], icono: 'nota' }, D.ajustes.tapaNotas || {});
+    if (id === NOTAS_RAPIDAS) return Object.assign({ color: COLORES_CUADERNO[1], icono: 'rayo' }, D.ajustes.tapaRapidas || {});
+    const c = D.carpetas.find(x => x.id === id);
+    const i = Math.max(0, D.carpetas.indexOf(c));
+    return { color: (c && c.color) || COLORES_CUADERNO[(i + 2) % COLORES_CUADERNO.length], icono: (c && c.icono) || ICONOS_CUADERNO[(i + 2) % ICONOS_CUADERNO.length] };
+  },
+
   pintarCarpetas() {
     const q = $('buscar-todo').value.trim();
     if (q) return App.pintarBusqueda(q, $('carpetas-cuerpo'), notasVivas());
@@ -139,37 +173,36 @@ const App = {
     const cuenta = f => vivas.filter(f).length;
     let h = '';
     if (!N.permisoArchivos()) {
-      h += '<div class="grupo" style="margin-top:12px;background:#FFF4D6"><div class="fila"><span class="ico">⚠️</span><div class="txt"><div class="t">Activa el respaldo</div>' +
+      h += '<div class="grupo" style="margin-top:8px;background:#FFF1CF"><div class="fila"><span class="ico">⚠️</span><div class="txt"><div class="t">Activa el respaldo</div>' +
         '<div class="d" style="white-space:normal">Da permiso de archivos para guardar tus notas en Documentos/CuadernoJAT y que no se pierdan.</div></div>' +
         '<button class="chip activo" data-acc="permiso">Dar permiso</button></div></div>';
     }
-    h += '<div class="seccion">Carpetas</div><div class="grupo">';
-    h += fila('📝', 'Todas las notas', cuenta(() => true), 'todas');
-    h += fila('📒', 'Notas', cuenta(n => !n.carpeta), 'carpeta:');
-    if (cuenta(n => n.carpeta === NOTAS_RAPIDAS)) h += fila('⚡', 'Notas rápidas', cuenta(n => n.carpeta === NOTAS_RAPIDAS), 'carpeta:' + NOTAS_RAPIDAS);
-    const arbol = (padre, nivel) => {
-      for (const c of hijas(padre)) {
-        const tiene = hijas(c.id).length > 0;
-        const abierta = D.ajustes.expandidas[c.id];
-        h += '<div class="fila sangria-' + Math.min(nivel, 3) + '" data-ir="carpeta:' + c.id + '">' +
-          (tiene ? '<button class="flecha" data-exp="' + c.id + '">' + (abierta ? '▾' : '▸') + '</button>' : '<span class="flecha"></span>') +
-          '<span class="ico">📁</span><div class="txt"><div class="t">' + esc(c.nombre) + '</div></div><span class="n">' +
-          cuenta(n => descendientes(c.id).includes(n.carpeta)) + '</span><button class="mas" data-menu-c="' + c.id + '">⋯</button></div>';
-        if (tiene && abierta) arbol(c.id, nivel + 1);
-      }
+    const tapa = (id, nombre, n, conMenu) => {
+      const t = App.tapaDe(id);
+      return '<button class="tapa" style="background-color:' + t.color + '" data-ir="carpeta:' + (id || '') + '">' +
+        '<span class="cnt">' + n + '</span>' + (conMenu ? '<span class="mas-t" data-menu-c="' + (id || 'NOTAS') + '">⋯</span>' : '') +
+        I(t.icono, 30) + '<span class="nom">' + esc(nombre) + '</span></button>';
     };
-    arbol(null, 0);
-    h += fila('🗑️', 'Papelera', D.notas.size - vivas.length, 'papelera');
+    h += '<div class="estante">';
+    h += tapa(null, 'Notas generales', cuenta(n => !n.carpeta), true);
+    if (cuenta(n => n.carpeta === NOTAS_RAPIDAS)) h += tapa(NOTAS_RAPIDAS, 'Notas rápidas', cuenta(n => n.carpeta === NOTAS_RAPIDAS), true);
+    for (const c of hijas(null)) h += tapa(c.id, c.nombre, cuenta(n => descendientes(c.id).includes(n.carpeta)), true);
+    h += '<button class="tapa nueva" data-acc="nuevo-cuaderno">' + I('mas', 34) + '<span class="nom" style="text-shadow:none">Cuaderno nuevo</span></button>';
     h += '</div>';
 
-    h += '<div class="seccion">Carpetas inteligentes <button class="chip" data-acc="nueva-int">＋ Nueva</button></div>';
+    h += '<div class="seccion">Más</div><div class="grupo">';
+    h += fila('nota', 'Todas las notas', cuenta(() => true), 'todas');
+    h += fila('papelera', 'Papelera', D.notas.size - vivas.length, 'papelera');
+    h += '</div>';
+
+    h += '<div class="seccion">Carpetas inteligentes <button class="chip activo" data-acc="nueva-int">＋ Nueva</button></div>';
     if (D.inteligentes.length) {
       h += '<div class="grupo">';
-      for (const c of D.inteligentes) h += '<div class="fila" data-ir="int:' + c.id + '"><span class="ico">⚙️</span><div class="txt"><div class="t">' + esc(c.nombre) +
+      for (const c of D.inteligentes) h += '<div class="fila" data-ir="int:' + c.id + '"><span class="ico">' + I('filtro', 26) + '</span><div class="txt"><div class="t">' + esc(c.nombre) +
         '</div><div class="d">' + esc(describirCriterios(c.criterios)) + '</div></div><span class="n">' + cuenta(n => cumpleCriterios(n, c.criterios)) +
         '</span><button class="mas" data-menu-i="' + c.id + '">⋯</button></div>';
       h += '</div>';
-    } else h += '<p class="vacio" style="padding:10px 20px;text-align:left">Agrupan notas solas según etiquetas, fechas, adjuntos o listas.</p>';
+    } else h += '<p class="vacio" style="padding:4px 20px;text-align:left">Agrupan notas solas según etiquetas, fechas, adjuntos o listas.</p>';
 
     const etq = todasEtiquetas();
     if (etq.length) {
@@ -178,8 +211,65 @@ const App = {
     }
     $('carpetas-cuerpo').innerHTML = h;
     function fila(ico, t, n, ir) {
-      return '<div class="fila" data-ir="' + ir + '"><span class="flecha"></span><span class="ico">' + ico + '</span><div class="txt"><div class="t">' + t + '</div></div><span class="n">' + n + '</span><span class="flecha">›</span></div>';
+      return '<div class="fila" data-ir="' + ir + '"><span class="ico">' + I(ico, 26) + '</span><div class="txt"><div class="t">' + t + '</div></div><span class="n">' + n + '</span><span class="flecha">›</span></div>';
     }
+  },
+
+  /** Color y portada de un cuaderno */
+  portada(id) {
+    const t = App.tapaDe(id === 'NOTAS' ? null : id);
+    const h = abrirHoja('<h2>Color y portada</h2><div class="colores-tapa">' +
+      COLORES_CUADERNO.map(c => '<button data-col="' + c + '" style="background:' + c + '" class="' + (c === t.color ? 'sel' : '') + '"></button>').join('') +
+      '</div><div class="iconos-tapa">' + ICONOS_CUADERNO.map(i => '<button data-ico="' + i + '" class="' + (i === t.icono ? 'sel' : '') + '">' + I(i, 26) + '</button>').join('') + '</div>' +
+      '<div class="botones"><button class="boton primario" id="pt-ok">Listo</button></div>');
+    const guardar = (k, v) => {
+      if (id === 'NOTAS') { D.ajustes.tapaNotas = Object.assign(D.ajustes.tapaNotas || {}, { [k]: v }); guardarAjustes(); }
+      else if (id === NOTAS_RAPIDAS) { D.ajustes.tapaRapidas = Object.assign(D.ajustes.tapaRapidas || {}, { [k]: v }); guardarAjustes(); }
+      else { const c = D.carpetas.find(x => x.id === id); if (c) { c[k] = v; guardarCarpetas(); } }
+    };
+    h.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { h.querySelectorAll('[data-col]').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); guardar('color', b.dataset.col); App.pintarCarpetas(); });
+    h.querySelectorAll('[data-ico]').forEach(b => b.onclick = () => { h.querySelectorAll('[data-ico]').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); guardar('icono', b.dataset.ico); App.pintarCarpetas(); });
+    h.querySelector('#pt-ok').onclick = cerrarHoja;
+  },
+
+  async nuevoCuaderno(padre) {
+    const n = await preguntar(padre ? 'Subcuaderno nuevo' : 'Cuaderno nuevo', '', 'Nombre, por ejemplo: Anatomía');
+    if (!n || !n.trim()) return;
+    const c = crearCarpeta(n.trim(), padre || null);
+    App.refrescar();
+    App.portada(c.id);
+  },
+
+  /* ---------- Calendario ---------- */
+  pintarCalendario() {
+    const hoy = new Date();
+    const m = App.mesCal || new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    App.mesCal = m;
+    const clave = d => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+    const porDia = {};
+    for (const n of notasVivas()) {
+      const k1 = clave(new Date(n.modificada)), k2 = clave(new Date(n.creada));
+      (porDia[k1] = porDia[k1] || new Set()).add(n);
+      (porDia[k2] = porDia[k2] || new Set()).add(n);
+    }
+    const sel = App.diaCal || clave(hoy);
+    let h = '<div class="mes"><div class="mes-cab"><button data-mes="-1">‹</button><span>' +
+      m.toLocaleDateString('es-EC', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase()) +
+      '</span><button data-mes="1">›</button></div><div class="dias">' +
+      ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(d => '<span class="sem">' + d + '</span>').join('');
+    const primero = (m.getDay() + 6) % 7;
+    for (let i = 0; i < primero; i++) h += '<button class="vacio-d"></button>';
+    const total = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    for (let d = 1; d <= total; d++) {
+      const f = new Date(m.getFullYear(), m.getMonth(), d), k = clave(f);
+      h += '<button data-dia="' + k + '" class="' + (k === clave(hoy) ? 'hoy ' : '') + (k === sel ? 'sel ' : '') + (porDia[k] ? 'con' : '') + '">' + d + '</button>';
+    }
+    h += '</div></div>';
+    const [a, mm, dd] = sel.split('-').map(Number);
+    const notas = [...(porDia[sel] || [])].sort((x, y) => y.modificada - x.modificada);
+    h += '<div class="seccion">' + new Date(a, mm, dd).toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase()) + '</div>';
+    h += notas.length ? '<div class="grupo">' + notas.map(filaNota).join('') + '</div>' : '<p class="vacio" style="padding:20px">No hay notas de este día</p>';
+    $('calendario-cuerpo').innerHTML = h;
   },
 
   irA(destino) {
@@ -189,6 +279,7 @@ const App = {
     else if (tipo === 'papelera') App.lista = { tipo, titulo: 'Papelera' };
     else if (tipo === 'int') { const c = D.inteligentes.find(x => x.id === id); App.lista = { tipo, id, titulo: c ? c.nombre : '' }; }
     else if (tipo === 'etq') App.lista = { tipo, id, titulo: '#' + id };
+    else if (tipo === 'fav') App.lista = { tipo, titulo: 'Favoritos' };
     $('buscar-lista').value = '';
     mostrarPantalla('p-lista');
     App.pintarLista();
@@ -201,6 +292,7 @@ const App = {
     if (l.tipo === 'carpeta') return l.id ? v.filter(n => descendientes(l.id).includes(n.carpeta)) : v.filter(n => !n.carpeta);
     if (l.tipo === 'int') { const c = D.inteligentes.find(x => x.id === l.id); return c ? v.filter(n => cumpleCriterios(n, c.criterios)) : []; }
     if (l.tipo === 'etq') return v.filter(n => (n.etiquetas || []).includes(l.id));
+    if (l.tipo === 'fav') return v.filter(n => n.fijada);
     return v;
   },
 
@@ -211,14 +303,20 @@ const App = {
     const q = $('buscar-lista').value.trim();
     $('lista-cuenta').textContent = notas.length + (notas.length === 1 ? ' nota' : ' notas');
     if (q) return App.pintarBusqueda(q, cuerpo, notas);
+    let sub = '';
+    if (App.lista.tipo === 'carpeta' && App.lista.id && App.lista.id !== NOTAS_RAPIDAS) {
+      sub = '<div class="subcuadernos">' + hijas(App.lista.id).map(c => { const t = App.tapaDe(c.id);
+        return '<button class="mini-tapa" style="background:' + t.color + '" data-ir="carpeta:' + c.id + '">' + I(t.icono, 20) + esc(c.nombre) + '</button>'; }).join('') +
+        '<button class="mini-tapa" style="background:#CDBF9F" data-acc="sub-nuevo">' + I('mas', 20) + 'Subcuaderno</button></div>';
+    }
     const orden = D.ajustes.orden;
     notas.sort((a, b) => orden === 'titulo' ? a.titulo.localeCompare(b.titulo) : (b[orden] || 0) - (a[orden] || 0));
-    if (!notas.length) { cuerpo.innerHTML = '<p class="vacio">' + (App.lista.tipo === 'papelera' ? 'La papelera está vacía' : 'No hay notas aquí.<br>Toca ✏️ para escribir una.') + '</p>'; return; }
+    if (!notas.length) { cuerpo.innerHTML = sub + '<p class="vacio">' + (App.lista.tipo === 'papelera' ? 'La papelera está vacía' : App.lista.tipo === 'fav' ? 'Aún no hay favoritos.<br>En una nota toca ⋯ → Agregar a favoritos.' : 'No hay notas aquí.<br>Toca el lápiz para escribir una.') + '</p>'; return; }
     const galeria = D.ajustes.vista === 'galeria';
     $('b-vista').textContent = galeria ? '☰' : '▦';
     const grupos = [];
-    const fijadas = App.lista.tipo === 'papelera' ? [] : notas.filter(n => n.fijada);
-    if (fijadas.length) grupos.push(['📌 Fijadas', fijadas]);
+    const fijadas = (App.lista.tipo === 'papelera' || App.lista.tipo === 'fav') ? [] : notas.filter(n => n.fijada);
+    if (fijadas.length) grupos.push(['❤️ Favoritos', fijadas]);
     const resto = notas.filter(n => !fijadas.includes(n));
     if (orden === 'titulo') grupos.push(['', resto]);
     else {
@@ -241,7 +339,7 @@ const App = {
       if (titulo) h += '<div class="seccion">' + titulo + '</div>';
       h += galeria ? '<div class="galeria">' + l.map(tarjeta).join('') + '</div>' : '<div class="grupo">' + l.map(filaNota).join('') + '</div>';
     }
-    cuerpo.innerHTML = h;
+    cuerpo.innerHTML = sub + h;
   },
 
   pintarBusqueda(q, cont, lista) {
@@ -262,33 +360,35 @@ const App = {
       ]);
     }
     hoja(n.titulo, [
-      { ico: '📌', t: n.fijada ? 'Desfijar' : 'Fijar arriba', f: () => { n.fijada = !n.fijada; guardarNota(n, { sinFecha: true, sinHistorial: true }); App.refrescar(); } },
-      { ico: '📁', t: 'Mover a carpeta', f: () => App.elegirCarpeta(c => { n.carpeta = c; guardarNota(n, { sinFecha: true, sinHistorial: true }); App.refrescar(); }) },
+      { ico: '📌', t: n.fijada ? 'Quitar de favoritos' : 'Agregar a favoritos', f: () => { n.fijada = !n.fijada; guardarNota(n, { sinFecha: true, sinHistorial: true }); App.refrescar(); } },
+      { ico: '📒', t: 'Mover a otro cuaderno', f: () => App.elegirCarpeta(c => { n.carpeta = c; guardarNota(n, { sinFecha: true, sinHistorial: true }); App.refrescar(); }) },
       { ico: '📦', t: 'Compartir (con adjuntos)', f: () => N.compartirNotas(JSON.stringify([n.id]), n.titulo, '') },
       { ico: '🗑️', t: 'Eliminar', peligro: true, f: () => { borrarNota(n); App.refrescar(); avisar('Enviada a la papelera'); } }
     ]);
   },
 
   menuCarpeta(id) {
+    if (id === 'NOTAS' || id === NOTAS_RAPIDAS) return hoja(id === 'NOTAS' ? 'Notas generales' : 'Notas rápidas', [{ ico: '🎨', t: 'Color y portada', f: () => App.portada(id) }]);
     const c = D.carpetas.find(x => x.id === id);
     if (!c) return;
     hoja(c.nombre, [
-      { ico: '📂', t: 'Nueva subcarpeta', f: async () => { const nom = await preguntar('Nueva subcarpeta dentro de ' + c.nombre, '', 'Nombre'); if (nom && nom.trim()) { crearCarpeta(nom.trim(), c.id); D.ajustes.expandidas[c.id] = true; guardarAjustes(); App.pintarCarpetas(); } } },
+      { ico: '🎨', t: 'Color y portada', f: () => App.portada(c.id) },
+      { ico: '📂', t: 'Subcuaderno nuevo', f: () => App.nuevoCuaderno(c.id) },
       { ico: '✏️', t: 'Cambiar nombre', f: async () => { const nom = await preguntar('Nombre de la carpeta', '', '', 'text', c.nombre); if (nom && nom.trim()) { c.nombre = nom.trim(); guardarCarpetas(); App.pintarCarpetas(); } } },
-      { ico: '📦', t: 'Compartir carpeta', sub: 'Todas sus notas con adjuntos (.zip)', f: () => {
+      { ico: '📦', t: 'Compartir cuaderno', sub: 'Todas sus notas con adjuntos (.zip)', f: () => {
         const ids = notasVivas().filter(n => descendientes(c.id).includes(n.carpeta)).map(n => n.id);
         if (!ids.length) return avisar('La carpeta está vacía');
         N.compartirNotas(JSON.stringify(ids), c.nombre, JSON.stringify({ nombre: c.nombre }));
       } },
-      { ico: '🗑️', t: 'Eliminar carpeta', sub: 'Sus notas van a la papelera', peligro: true, f: async () => { if (await confirmar('¿Eliminar "' + c.nombre + '"? Sus notas irán a la papelera.', 'Eliminar')) { eliminarCarpeta(c.id); App.pintarCarpetas(); } } }
+      { ico: '🗑️', t: 'Eliminar cuaderno', sub: 'Sus notas van a la papelera', peligro: true, f: async () => { if (await confirmar('¿Eliminar "' + c.nombre + '"? Sus notas irán a la papelera.', 'Eliminar')) { eliminarCarpeta(c.id); App.pintarCarpetas(); } } }
     ]);
   },
 
   elegirCarpeta(cb) {
-    const ops = [{ ico: '📒', t: 'Notas', f: () => cb(null) }];
-    const agregar = (padre, nivel) => { for (const c of hijas(padre)) { ops.push({ ico: '📁', t: '   '.repeat(nivel) + c.nombre, f: () => cb(c.id) }); agregar(c.id, nivel + 1); } };
+    const ops = [{ ico: '📒', t: 'Notas generales', f: () => cb(null) }];
+    const agregar = (padre, nivel) => { for (const c of hijas(padre)) { ops.push({ ico: '📒', t: '   '.repeat(nivel) + c.nombre, f: () => cb(c.id) }); agregar(c.id, nivel + 1); } };
     agregar(null, 0);
-    ops.push({ ico: '➕', t: 'Carpeta nueva…', f: async () => { const nom = await preguntar('Carpeta nueva', '', 'Nombre'); if (nom && nom.trim()) cb(crearCarpeta(nom.trim(), null).id); } });
+    ops.push({ ico: '➕', t: 'Cuaderno nuevo…', f: async () => { const nom = await preguntar('Cuaderno nuevo', '', 'Nombre'); if (nom && nom.trim()) cb(crearCarpeta(nom.trim(), null).id); } });
     hoja('Mover a…', ops);
   },
 
@@ -466,8 +566,8 @@ const App = {
     document.body.classList.toggle('bloqueado', App.modoBloqueo);
     const acc = j.accion;
     if (acc === 'normal') return;
-    while (pila.length > 1) { if (pila[pila.length - 1] === 'p-editor') await Editor.cerrar(); pila.pop(); }
-    mostrarPantalla('p-carpetas');
+    if (pila[pila.length - 1] === 'p-editor') await Editor.cerrar();
+    pestanaActual = 'biblioteca'; pila = ['p-carpetas']; pintarPantallas();
     if (acc === 'nueva') App.nuevaNota(null, null);
     else if (acc === 'rapida') App.nuevaNota(null, NOTAS_RAPIDAS);
     else if (acc === 'lista') App.nuevaNota('<h1>Lista</h1><ul class="check"><li><br></li></ul>', null);
@@ -513,7 +613,7 @@ function fechaCorta(ms) {
   return d.toLocaleDateString('es-EC', { day: 'numeric', month: 'short', year: d.getFullYear() === hoy.getFullYear() ? undefined : 'numeric' });
 }
 function filaNota(n) {
-  return '<div class="fila" data-nota="' + n.id + '">' + mini(n) + '<div class="txt"><div class="t">' + (n.fijada ? '📌 ' : '') + esc(n.titulo || 'Nota nueva') + '</div>' +
+  return '<div class="fila" data-nota="' + n.id + '">' + mini(n) + '<div class="txt"><div class="t">' + (n.fijada ? '❤️ ' : '') + esc(n.titulo || 'Nota nueva') + '</div>' +
     '<div class="d">' + fechaCorta(n.modificada) + '  ' + (n.bloqueada ? 'Bloqueada' : esc(n.resumen || '')) + '</div></div><button class="mas" data-menu-n="' + n.id + '">⋯</button></div>';
 }
 function tarjeta(n) {
@@ -538,10 +638,20 @@ function arrancar() {
 
   $('fondo-hoja').onclick = cerrarHoja;
   document.querySelectorAll('[data-atras]').forEach(b => b.onclick = () => window.atras());
-  $('b-ajustes').onclick = () => { mostrarPantalla('p-ajustes'); App.pintarAjustes(); };
+  ponerIconos();
+  document.querySelectorAll('#nav [data-tab]').forEach(b => b.onclick = () => App.pestana(b.dataset.tab));
   $('b-nueva-nota-1').onclick = () => App.nuevaNota(null, null);
   $('b-nueva-nota-2').onclick = () => App.nuevaNota(null, App.lista.tipo === 'carpeta' ? App.lista.id : null);
-  $('b-nueva-carpeta').onclick = async () => { const n = await preguntar('Carpeta nueva', '', 'Nombre'); if (n && n.trim()) { crearCarpeta(n.trim(), null); App.pintarCarpetas(); } };
+  $('b-nueva-nota-3').onclick = () => App.nuevaNota(null, null);
+  $('b-nueva-carpeta').onclick = () => App.nuevoCuaderno(null);
+  $('calendario-cuerpo').onclick = e => {
+    const t = e.target.closest('[data-mes],[data-dia],[data-nota],[data-menu-n]');
+    if (!t) return;
+    if (t.dataset.menuN) return App.menuNotaLista(D.notas.get(t.dataset.menuN));
+    if (t.dataset.mes) { const m = App.mesCal; App.mesCal = new Date(m.getFullYear(), m.getMonth() + +t.dataset.mes, 1); App.pintarCalendario(); }
+    else if (t.dataset.dia) { App.diaCal = t.dataset.dia; App.pintarCalendario(); }
+    else App.abrirNota(D.notas.get(t.dataset.nota));
+  };
   $('buscar-todo').oninput = () => App.pintarCarpetas();
   $('buscar-lista').oninput = () => App.pintarLista();
   $('b-vista').onclick = () => { D.ajustes.vista = D.ajustes.vista === 'galeria' ? 'lista' : 'galeria'; guardarAjustes(); App.pintarLista(); };
@@ -570,6 +680,8 @@ function arrancar() {
         { ico: '🗑️', t: 'Eliminar carpeta inteligente', sub: 'Las notas no se borran', peligro: true, f: () => { D.inteligentes = D.inteligentes.filter(x => x !== c); guardarCarpetas(); App.pintarCarpetas(); } }
       ]);
     }
+    const mc = t.closest('[data-menu-c]'); if (mc) { e.stopPropagation(); return App.menuCarpeta(mc.dataset.menuC); }
+    if (t.closest('[data-acc="nuevo-cuaderno"]')) return App.nuevoCuaderno(null);
     if (t.dataset.acc === 'nueva-int') return App.editarInteligente(null);
     if (t.dataset.acc === 'permiso') return N.pedirPermisoArchivos();
     const ir = t.closest('[data-ir]'); if (ir) return App.irA(ir.dataset.ir);
@@ -577,6 +689,8 @@ function arrancar() {
   };
   $('lista-cuerpo').onclick = e => {
     const t = e.target;
+    if (t.closest('[data-acc="sub-nuevo"]')) return App.nuevoCuaderno(App.lista.id);
+    const ir = t.closest('[data-ir]'); if (ir) return App.irA(ir.dataset.ir);
     if (t.dataset.menuN) return App.menuNotaLista(D.notas.get(t.dataset.menuN));
     const fn = t.closest('[data-nota]');
     if (!fn) return;
@@ -636,6 +750,7 @@ function arrancar() {
     if (j.estado === 'error') avisar('No se pudo descargar la actualización');
   });
 
+  pintarPantallas();
   App.pintarCarpetas();
   let inicio = { accion: 'normal' };
   try { inicio = JSON.parse(N.inicio()); } catch (e) {}

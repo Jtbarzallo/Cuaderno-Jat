@@ -33,6 +33,16 @@
 ## Hechas (v1.0.4 — 2026-12-04)
 - [x] Diseño más estético como el ejemplo de Jorge: fondo degradado celeste-lila-rosado, tarjetas blancas con sombra suave, buscador redondo, botón lápiz con degradado azul-morado, botón "Carpeta" blanco, íconos de línea (ajustes, compartir), botones y casillas con degradado, barra de herramientas flotante y hoja de la nota en tarjeta blanca.
 
+## Hechas (v1.1 — 2026-12-04)
+- [x] Nueva interfaz estilo cuaderno (fotos de ejemplo de Jorge): papel crema, color ámbar, "Cuaderno **JAT**" con JAT en ámbar, íconos de línea.
+- [x] Biblioteca: las carpetas son cuadernos de colores con elástico; cada cuaderno con color y portada (ícono) elegibles; botón "Cuaderno nuevo"; subcuadernos dentro de cada cuaderno.
+- [x] Barra de abajo: Biblioteca, Calendario, Favoritos, Ajustes.
+- [x] Calendario: mes con puntos en los días con notas; al tocar un día salen sus notas.
+- [x] Favoritos (antes "fijadas").
+- [x] Opciones de papel por nota: Líneas, Cuadrícula, Punteado o Blanco; espaciado de pauta; color de fondo (Crema cálida, Blanco, Amarillo, Menta, Cielo, Rosa, Pizarra); opción de usarlo en todas las notas nuevas. El texto queda alineado a las líneas.
+- [x] Barra de herramientas ámbar con nombres: Formato, Lápiz, Cámara, Micrófono, Tareas, Etiquetas, Tabla, Dictar, Enlace, IA.
+- [x] Botón Etiquetas: elegir una etiqueta existente o crear una nueva.
+
 ## Pendientes / ideas
 - [ ] Probar en el Redmi Note 11 y ajustar lo que haga falta.
 - [ ] Transcribir audios ya grabados (y archivos de audio adjuntos).

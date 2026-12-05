@@ -149,10 +149,10 @@ function eliminarDefinitivo(id) {
 
 /* ---------- Carpetas ---------- */
 function nombreCarpeta(id) {
-  if (!id) return 'Notas';
+  if (!id) return 'Notas generales';
   if (id === NOTAS_RAPIDAS) return 'Notas rápidas';
   const c = D.carpetas.find(x => x.id === id);
-  return c ? c.nombre : 'Notas';
+  return c ? c.nombre : 'Notas generales';
 }
 function hijas(padre) { return D.carpetas.filter(c => (c.padre || null) === (padre || null)).sort((a, b) => a.nombre.localeCompare(b.nombre)); }
 function descendientes(id) {
@@ -161,7 +161,7 @@ function descendientes(id) {
   return r;
 }
 function crearCarpeta(nombre, padre) {
-  const c = { id: 'c' + Date.now().toString(36), nombre, padre: padre || null };
+  const c = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nombre, padre: padre || null };
   D.carpetas.push(c); guardarCarpetas(); return c;
 }
 function eliminarCarpeta(id) {

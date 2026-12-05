@@ -27,6 +27,7 @@ const Editor = (() => {
     document.getElementById('b-listo').onclick = () => { ed.blur(); guardar(); };
     document.getElementById('b-deshacer').onclick = () => { ed.focus(); document.execCommand('undo'); };
     document.getElementById('b-compartir').onclick = menuCompartir;
+    document.getElementById('b-papel').onclick = menuPapel;
     document.getElementById('b-editor-menu').onclick = menuNota;
     document.getElementById('b-desbloquear').onclick = desbloquear;
     document.getElementById('b-detener').onclick = () => N.detenerGrabacion();
@@ -68,6 +69,7 @@ const Editor = (() => {
       document.getElementById('herramientas').classList.remove('oculto');
       cargarHtml(n.html);
     }
+    aplicarPapel(n.papel);
     pintarEtiquetas();
     caja.scrollTop = 0;
     if (opciones.nueva) setTimeout(() => { ed.focus(); ponerCursor(ed.lastChild || ed, true); }, 80);
@@ -456,6 +458,7 @@ const Editor = (() => {
       case 'dictar': return dictar();
       case 'enlace': return elegirEnlace();
       case 'escritura': return herramientasEscritura();
+      case 'etiqueta': return menuEtiquetas();
     }
   }
 
@@ -911,6 +914,55 @@ const Editor = (() => {
     });
   }
 
+  // ================= Tipo de hoja =================
+  const PAPEL_DEF = { tipo: 'lineas', paso: 36, color: 'crema' };
+  const COLORES_PAPEL = [['crema', 'Crema cálida', '#FBF6EA'], ['blanco', 'Blanco', '#FFFFFF'], ['amarillo', 'Amarillo', '#FFF4C8'],
+    ['menta', 'Menta', '#E8F5EC'], ['cielo', 'Cielo', '#E7F1FB'], ['rosa', 'Rosa', '#FBEAEE'], ['pizarra', 'Pizarra', '#2D3033']];
+
+  function aplicarPapel(p) {
+    p = Object.assign({}, PAPEL_DEF, D.ajustes.papel || {}, p || {});
+    caja.classList.remove('papel-lineas', 'papel-cuadricula', 'papel-punteado', 'papel-blanco');
+    caja.classList.add('papel-' + p.tipo);
+    const c = COLORES_PAPEL.find(x => x[0] === p.color) || COLORES_PAPEL[0];
+    caja.style.setProperty('--papel-color', c[2]);
+    caja.style.setProperty('--paso', p.paso + 'px');
+    caja.classList.toggle('oscuro', p.color === 'pizarra');
+  }
+
+  function menuPapel() {
+    if (!nota) return;
+    const p = Object.assign({}, PAPEL_DEF, D.ajustes.papel || {}, nota.papel || {});
+    const tipos = [['lineas', 'Líneas'], ['cuadricula', 'Cuadrícula'], ['punteado', 'Punteado'], ['blanco', 'Blanco']];
+    const h = abrirHoja('<h2>Opciones de papel</h2><div class="tipos-papel">' +
+      tipos.map(t => '<button data-tipo="' + t[0] + '" class="' + (t[0] === p.tipo ? 'sel' : '') + '"><span class="muestra ' + t[0] + '"></span>' + t[1] + '</button>').join('') +
+      '</div><div class="campos"><label>Espaciado de pauta: <span id="pp-val">' + p.paso + '</span> px</label><input type="range" id="pp-paso" min="26" max="60" step="2" value="' + p.paso + '"></div>' +
+      '<div class="campos"><label>Color de fondo</label></div><div class="colores-papel">' +
+      COLORES_PAPEL.map(c => '<button data-color="' + c[0] + '" class="' + (c[0] === p.color ? 'sel' : '') + '"><span style="background:' + c[2] + '"></span>' + c[1] + '</button>').join('') +
+      '</div><div class="campos"><label><input type="checkbox" id="pp-def"> Usar en todas las notas nuevas</label></div>' +
+      '<div class="botones"><button class="boton primario" id="pp-ok">Listo</button></div>');
+    const cambiar = () => { nota.papel = Object.assign({}, p); aplicarPapel(nota.papel); cambios = true; marcarCambio(); };
+    h.querySelectorAll('[data-tipo]').forEach(b => b.onclick = () => { p.tipo = b.dataset.tipo; h.querySelectorAll('[data-tipo]').forEach(x => x.classList.toggle('sel', x === b)); cambiar(); });
+    h.querySelectorAll('[data-color]').forEach(b => b.onclick = () => { p.color = b.dataset.color; h.querySelectorAll('[data-color]').forEach(x => x.classList.toggle('sel', x === b)); cambiar(); });
+    h.querySelector('#pp-paso').oninput = e => { p.paso = +e.target.value; h.querySelector('#pp-val').textContent = p.paso; cambiar(); };
+    h.querySelector('#pp-ok').onclick = () => {
+      if (h.querySelector('#pp-def').checked) { D.ajustes.papel = Object.assign({}, p); guardarAjustes(); avisar('Las notas nuevas usarán este papel'); }
+      cerrarHoja();
+    };
+  }
+
+  // ================= Etiquetas rápidas =================
+  function menuEtiquetas() {
+    const etq = todasEtiquetas();
+    const h = abrirHoja('<h2>Etiquetas</h2><div class="chips" style="margin:0 18px 6px">' +
+      (etq.length ? etq.map(([e]) => '<button class="chip" data-e="' + esc(e) + '">#' + esc(e) + '</button>').join('') : '<small style="color:#877E6F">Aún no tienes etiquetas</small>') +
+      '</div><div class="campos"><label>Etiqueta nueva</label><input type="text" id="et-nueva" placeholder="ej: bodega, anatomía, compras"></div>' +
+      '<div class="botones"><button class="boton primario" id="et-ok">Poner etiqueta</button></div>');
+    h.querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', e => e.preventDefault()));
+    const poner = e => { cerrarHoja(); const limpio = e.trim().replace(/^#/, '').replace(/\s+/g, '_'); if (limpio) insertarTexto(' #' + limpio + ' '); };
+    h.querySelectorAll('[data-e]').forEach(b => b.onclick = () => poner(b.dataset.e));
+    h.querySelector('#et-ok').onclick = () => poner(h.querySelector('#et-nueva').value);
+  }
+
   // ================= Menús de la nota =================
   function menuCompartir() {
     if (!nota) return;
@@ -927,8 +979,8 @@ const Editor = (() => {
     const n = nota;
     const tieneCheck = !!ed.querySelector('ul.check');
     const ops = [
-      { ico: '📌', t: n.fijada ? 'Desfijar' : 'Fijar arriba', f: () => { n.fijada = !n.fijada; guardarNota(n, { sinFecha: true, sinHistorial: true }); } },
-      { ico: '📁', t: 'Mover a carpeta', f: () => App.elegirCarpeta(c => { n.carpeta = c; guardarNota(n, { sinFecha: true, sinHistorial: true }); document.getElementById('editor-carpeta').textContent = nombreCarpeta(c); }) },
+      { ico: '❤️', t: n.fijada ? 'Quitar de favoritos' : 'Agregar a favoritos', f: () => { n.fijada = !n.fijada; guardarNota(n, { sinFecha: true, sinHistorial: true }); avisar(n.fijada ? '❤️ En favoritos' : 'Quitada de favoritos'); } },
+      { ico: '📒', t: 'Mover a otro cuaderno', f: () => App.elegirCarpeta(c => { n.carpeta = c; guardarNota(n, { sinFecha: true, sinHistorial: true }); document.getElementById('editor-carpeta').textContent = nombreCarpeta(c); }) },
       { ico: '🔍', t: 'Buscar en la nota', f: async () => { const q = await preguntar('Buscar en la nota', '', 'Palabra'); if (q) resaltar(q); } },
       { ico: n.bloqueada ? '🔓' : '🔒', t: n.bloqueada ? 'Quitar bloqueo' : 'Bloquear con contraseña', f: () => n.bloqueada ? quitarBloqueo() : bloquear() },
       { ico: '🕘', t: 'Historial de cambios', f: () => verHistorial(n) },
