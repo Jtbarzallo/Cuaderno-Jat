@@ -26,7 +26,7 @@
         android:allowBackup="true"
         android:largeHeap="true"
         android:requestLegacyExternalStorage="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/jat_sello"
         android:label="Cuaderno JAT"
         android:hardwareAccelerated="true"
         android:theme="@style/Tema">
