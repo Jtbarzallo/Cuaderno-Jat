@@ -1,5 +1,8 @@
 # Bitácora — Cuaderno JAT
 
+> 📌 **Regla fija de Jorge (24 dic 2026), para todas las aplicaciones:** estar siempre a la vanguardia.
+> En cada cambio: hacer lluvia de ideas, buscar mejoras en cualquier aspecto (no solo las que pide Jorge), avisarle y proponerle innovaciones. Lo propuesto se anota en la lista de mejoras y lo hecho, aquí.
+
 ## 2026-12-04 · v1.0 (primera versión)
 **Pedido:** app de Notas para el teléfono que funcione como cuaderno digital (escritura, formato, listas, tablas, enlaces, dibujo, Math Notes, escáner, firmas, audio con transcripción, adjuntos, carpetas, etiquetas, búsqueda, nota rápida, OneDrive, bloqueo, compartir con historial y herramientas de escritura). Repositorio creado por Jorge: **Cuaderno-Jat**.
 
